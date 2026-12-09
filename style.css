@@ -1,0 +1,95 @@
+:root {
+  --bg: #faf6f0; --card: #ffffff; --text: #2a1d16; --muted: #8a7a6c; --line: #e8dfd3;
+  --accent: #b5562b; --accent-soft: #f6e3d7; --danger: #c0392b;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1d1511; --card: #2a1f19; --text: #f3e9df; --muted: #a8988a; --line: #3d2f27; --accent-soft: #3a2a20; }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+button, input, textarea { font: inherit; color: inherit; }
+img { max-width: 100%; display: block; }
+
+/* Handschrift: Systemschrift, die auf iPhone und Mac vorhanden ist */
+.hand, textarea.hand { font-family: "Bradley Hand", "Segoe Print", "Comic Sans MS", "Snell Roundhand", cursive; font-size: 19px; line-height: 1.6; }
+
+#app { min-height: 100vh; padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px calc(96px + var(--safe-b)); max-width: 640px; margin: 0 auto; }
+.top { padding: 8px 4px 12px; }
+.top h1 { font-size: 26px; margin: 0; }
+#view:focus { outline: none; }
+
+/* Tab-Leiste unten */
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around; padding: 6px 8px calc(6px + var(--safe-b)); background: var(--card); border-top: 1px solid var(--line); z-index: 10; }
+.tabbar button { flex: 1; background: none; border: 0; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; padding: 6px 0; min-height: 48px; }
+.tabbar button.on { color: var(--accent); font-weight: 600; }
+.tabbar .ti { font-size: 22px; line-height: 1; }
+
+/* Karten und Listen */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin: 12px 0; }
+.card h3 { margin: 0 0 8px; font-size: 17px; }
+.card p { margin: 0 0 10px; }
+.hinweis { color: var(--muted); font-size: 14px; margin: 10px 2px; }
+.meta { color: var(--muted); margin: 4px 2px 10px; }
+.label { margin: 14px 0 6px; font-size: 13px; color: var(--muted); }
+
+.raster { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+.gkarte { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px 14px; min-height: 96px; text-align: left; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+.gkarte .gname { font-size: 18px; font-weight: 600; }
+.gkarte .gzahl { color: var(--muted); font-size: 14px; }
+.gkarte.neu { border-style: dashed; color: var(--accent); align-items: center; justify-content: center; font-weight: 600; }
+
+.liste { list-style: none; padding: 0; margin: 8px 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.liste li + li { border-top: 1px solid var(--line); }
+.liste button { width: 100%; background: none; border: 0; text-align: left; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; min-height: 56px; }
+.rtitel { font-weight: 600; font-size: 17px; }
+.rsub { color: var(--muted); font-size: 14px; }
+
+.suche { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); margin: 8px 0; }
+
+/* Buttons */
+button { cursor: pointer; }
+.primary, .ghost { border-radius: 14px; padding: 13px 16px; min-height: 48px; border: 0; font-weight: 600; }
+.primary { background: var(--accent); color: #fff; width: 100%; margin-top: 10px; }
+.ghost { background: var(--accent-soft); color: var(--accent); margin-top: 6px; }
+.klein { padding: 8px 12px; min-height: 36px; font-size: 14px; margin-top: 0; }
+.gefahr { color: var(--danger); }
+.knopfreihe { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.knopfreihe > * { flex: 1 1 auto; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 8px; }
+.zur { background: none; border: 0; color: var(--accent); font-weight: 600; font-size: 16px; padding: 8px 0; min-height: 44px; }
+
+/* Chips für Geräte */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+.chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 8px 14px; font-size: 14px; min-height: 40px; }
+.chip.wahl.an { background: var(--accent); color: #fff; border-color: var(--accent); }
+.rkopf { font-size: 26px; margin: 4px 2px 4px; }
+
+/* Rezepttext */
+.text { white-space: normal; }
+.text.hand { color: var(--text); }
+.notiz { border-top: 1px dashed var(--line); padding: 10px 0; }
+.notiz p { margin: 0 0 4px; }
+.notiz small { color: var(--muted); font-size: 12px; }
+textarea#neue-notiz { width: 100%; margin-top: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); resize: vertical; }
+
+/* Fotos und Screenshots */
+.fotos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+.fotos figure { margin: 0; }
+.fotos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; }
+.fotos figcaption { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+.x { background: none; border: 0; color: var(--muted); font-size: 18px; padding: 2px 6px; min-height: 28px; }
+.scrollbilder { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 10px; }
+.scrollbilder img { height: 60vh; width: auto; border-radius: 12px; scroll-snap-align: start; border: 1px solid var(--line); }
+.thumbs { display: flex; gap: 8px; overflow-x: auto; }
+.thumbs img { height: 120px; width: auto; border-radius: 10px; border: 1px solid var(--line); }
+
+/* Formular */
+form label { display: block; margin: 12px 0 4px; font-size: 13px; color: var(--muted); }
+form input, form textarea { display: block; width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--text); margin-top: 4px; }
+form textarea { resize: vertical; }
+.zeile { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* Hinweis-Leiste */
+#toast { position: fixed; left: 16px; right: 16px; bottom: calc(92px + var(--safe-b)); background: var(--text); color: var(--bg); padding: 12px 14px; border-radius: 12px; text-align: center; opacity: 0; transform: translateY(10px); transition: .25s; pointer-events: none; z-index: 20; }
+#toast.show { opacity: 1; transform: none; }

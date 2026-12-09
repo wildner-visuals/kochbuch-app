@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>Kochbuch</title>
+<meta name="description" content="Unser Kochbuch: Rezepte nach Gerät sortiert, Screenshots übertragen, Notizen und Fotos – privat.">
+<meta name="theme-color" content="#b5562b" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2a1d16" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kochbuch">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+<style>html,body{touch-action:pan-x pan-y}</style>
+<script src="zoomsperre.js"></script>
+</head>
+<body>
+<div id="app">
+  <header class="top"><h1 id="title"></h1><p id="subtitle"></p></header>
+  <main id="view" tabindex="-1"></main>
+  <nav class="tabbar" aria-label="Hauptnavigation">
+    <button data-tab="geraete"><span class="ti" aria-hidden="true">🍳</span><span>Geräte</span></button>
+    <button data-tab="rezepte"><span class="ti" aria-hidden="true">📖</span><span>Rezepte</span></button>
+    <button data-tab="einfuegen"><span class="ti" aria-hidden="true">📥</span><span>Einfügen</span></button>
+    <button data-tab="mehr"><span class="ti" aria-hidden="true">⚙️</span><span>Mehr</span></button>
+  </nav>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="cloud.js" data-app="kochbuch" data-key="kochbuch-v1" data-then="app.js"></script>
+<script src="hilfe.js" data-app="Kochbuch" data-accent="#b5562b" data-bottom="90" defer></script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
