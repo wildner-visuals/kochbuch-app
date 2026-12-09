@@ -90,12 +90,14 @@ function render() {
 function tabAnsicht() {
   if (tab === 'geraete') return { titel: 'Geräte', html: geraeteListe() };
   if (tab === 'rezepte') return { titel: 'Rezepte', html: rezepteListe() };
+  if (tab === 'ideen') return { titel: 'Ideen', html: ideenListe() };
   if (tab === 'einfuegen') return { titel: 'Einfügen', html: importListe() };
   return { titel: 'Mehr', html: mehrSeite() };
 }
 function ansicht(v) {
   if (v.name === 'geraet') return geraetAnsicht(v.id);
   if (v.name === 'rezept') return rezeptAnsicht(v.id);
+  if (v.name === 'ideen-geraet') return ideenGeraetAnsicht(v.id);
   return editAnsicht(v);
 }
 
@@ -142,6 +144,28 @@ function rezepteListe() {
     <button class="primary" data-act="rezept-neu">+ Neues Rezept</button>`;
 }
 
+/* ---------- Ideen (100 pro Gerät) ---------- */
+function ideenListe() {
+  const karten = S.geraete.map(g => {
+    const n = (IDEEN[g.id] || []).length;
+    return `<button class="gkarte" data-act="ideen-geraet" data-id="${g.id}">
+      <span class="gname">${esc(g.name)}</span><span class="gzahl">${n ? multi(n, 'Idee', 'Ideen') : 'Noch keine Ideen'}</span></button>`;
+  }).join('');
+  return `<div class="raster">${karten}</div>
+    <p class="hinweis">Gerät wählen, dann gibt es Rezeptideen dafür. Ein Tipp auf eine Idee legt ein neues Rezept mit diesem Gerät an.</p>`;
+}
+
+function ideenGeraetAnsicht(id) {
+  const g = geraet(id);
+  if (!g) { view = null; return tabAnsicht(); }
+  const liste = IDEEN[id] || [];
+  const zeilen = liste.map(t => `<li><button data-act="idee-rezept" data-id="${id}" data-titel="${esc(t)}">
+    <span class="rtitel">${esc(t)}</span></button></li>`).join('');
+  return { titel: 'Ideen: ' + g.name, html: `
+    <div class="topbar"><button class="zur" data-act="zurueck">‹ Zurück</button></div>
+    ${liste.length ? `<ul class="liste">${zeilen}</ul>` : `<p class="hinweis">Für ${esc(g.name)} gibt es noch keine Ideen.</p>`}` };
+}
+
 /* ---------- Rezept ansehen ---------- */
 function rezeptAnsicht(id) {
   const r = rezept(id);
@@ -175,7 +199,7 @@ function rezeptAnsicht(id) {
 function editAnsicht(v) {
   const r = v.id ? rezept(v.id) : null;
   const im = v.importId ? S.importe.find(i => i.id === v.importId) : null;
-  const werte = r || { titel: '', zeit: '', portionen: '', zutaten: '', schritte: '', geraete: v.geraet ? [v.geraet] : [] };
+  const werte = r || { titel: v.titel || '', zeit: '', portionen: '', zutaten: '', schritte: '', geraete: v.geraet ? [v.geraet] : [] };
   const hand = S.einstellungen.schrift === 'hand' ? ' hand' : '';
   const chips = S.geraete.map(g => {
     const an = werte.geraete.includes(g.id);
@@ -282,6 +306,8 @@ document.addEventListener('click', e => {
     case 'zurueck': zurueck(); break;
     case 'rezept-neu': gehe({ name: 'edit', geraet: t.dataset.geraet || null }); break;
     case 'rezept-bearbeiten': gehe({ name: 'edit', id }); break;
+    case 'ideen-geraet': gehe({ name: 'ideen-geraet', id }); break;
+    case 'idee-rezept': gehe({ name: 'edit', geraet: id, titel: t.dataset.titel }); break;
     case 'chip': {
       t.classList.toggle('an');
       t.setAttribute('aria-pressed', t.classList.contains('an'));

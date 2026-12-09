@@ -1,6 +1,6 @@
 # Status: Kochbuch-App
 
-Stand: 09.12.2026
+Stand: 09.12.2026 (Version 2: Reiter Ideen)
 
 ## Version 1 (live)
 - Geräte als Reiter: Airfryer, Pfanne, Topf, Backofen, Milchmaschine, Dörrautomat, Mixer. Geräte anlegen, umbenennen, löschen.
@@ -10,6 +10,7 @@ Stand: 09.12.2026
 - Fotos vom gekochten Essen am Rezept (verkleinert, ca. 720 px).
 - Anmeldung und Sync wie bei Anouk-App (Tinkerbell/Pan, Supabase „Privat“).
 - Backup als JSON (Mehr).
+- Reiter Ideen: pro Standardgerät 100 Rezeptideen (`ideen.js`). Tipp auf eine Idee legt ein neues Rezept mit Titel und Gerät an.
 
 ## Bekannte Grenzen
 - Die Texterkennung der Screenshots ist noch nicht drin. Der Text wird von Hand übertragen.

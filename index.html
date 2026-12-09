@@ -25,11 +25,13 @@
   <nav class="tabbar" aria-label="Hauptnavigation">
     <button data-tab="geraete"><span class="ti" aria-hidden="true">🍳</span><span>Geräte</span></button>
     <button data-tab="rezepte"><span class="ti" aria-hidden="true">📖</span><span>Rezepte</span></button>
+    <button data-tab="ideen"><span class="ti" aria-hidden="true">💡</span><span>Ideen</span></button>
     <button data-tab="einfuegen"><span class="ti" aria-hidden="true">📥</span><span>Einfügen</span></button>
     <button data-tab="mehr"><span class="ti" aria-hidden="true">⚙️</span><span>Mehr</span></button>
   </nav>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="ideen.js"></script>
 <script src="cloud.js" data-app="kochbuch" data-key="kochbuch-v1" data-then="app.js"></script>
 <script src="hilfe.js" data-app="Kochbuch" data-accent="#b5562b" data-bottom="90" defer></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
