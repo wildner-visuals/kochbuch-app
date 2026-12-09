@@ -18,6 +18,7 @@ Stand: 09.12.2026 (Version 2: Reiter Ideen)
 - Die Icons sind vorerst die der Anouk-App.
 
 ## Nächste Schritte (nach Test zu Hause)
+- Neue Geräte: Der Reiter Ideen zeigt „Offen“, bis Ideen für das Gerät in `ideen.js` stehen (Support-Abfrage mit Claude).
 - Wünsche von Julius und Partnerin sammeln und gebündelt umsetzen.
 - Texterkennung der Screenshots prüfen.
 - Fotos in Supabase Storage verlagern, falls der Speicher knapp wird.

@@ -151,7 +151,9 @@ function ideenListe() {
     return `<button class="gkarte" data-act="ideen-geraet" data-id="${g.id}">
       <span class="gname">${esc(g.name)}</span><span class="gzahl">${n ? multi(n, 'Idee', 'Ideen') : 'Noch keine Ideen'}</span></button>`;
   }).join('');
-  return `<div class="raster">${karten}</div>
+  const offen = S.geraete.filter(g => !IDEEN[g.id]).map(g => g.name);
+  const hinweis = offen.length ? `<p class="hinweis"><strong>Offen:</strong> Für ${esc(offen.join(', '))} fehlen noch Ideen. Bei der nächsten Support-Abfrage mit Claude nachreichen.</p>` : '';
+  return `${hinweis}<div class="raster">${karten}</div>
     <p class="hinweis">Gerät wählen, dann gibt es Rezeptideen dafür. Ein Tipp auf eine Idee legt ein neues Rezept mit diesem Gerät an.</p>`;
 }
 
