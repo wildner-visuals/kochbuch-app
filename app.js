@@ -42,11 +42,30 @@ function speichern() {
 }
 
 let toastT;
-function toast(text) {
+function toast(text, actLabel, actFn) {
   const t = document.getElementById('toast');
-  t.textContent = text; t.classList.add('show');
-  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2800);
+  t.textContent = text;
+  t.classList.toggle('has-action', !!actFn);
+  if (actFn) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 't-act'; b.textContent = actLabel;
+    b.onclick = () => { t.classList.remove('show', 'has-action'); clearTimeout(toastT); actFn(); };
+    t.append(b);
+  }
+  t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show', 'has-action'), actFn ? 5000 : 2800);
 }
+/* Kleine Linien-Symbole für die Standardgeräte; eigene Geräte bekommen einen Löffel. */
+const GSYM = {
+  'g-airfryer': '<rect x="5" y="3" width="14" height="18" rx="4"/><path d="M5 13h14M10 17h4"/><circle cx="12" cy="8" r="2"/>',
+  'g-pfanne': '<circle cx="10" cy="13" r="6"/><path d="M15.5 10.5L21 6"/>',
+  'g-topf': '<path d="M5 10h14v5a5 5 0 01-5 5h-4a5 5 0 01-5-5z"/><path d="M3 11h2M19 11h2M9 7h6"/>',
+  'g-backofen': '<rect x="3" y="4" width="18" height="16" rx="2"/><rect x="6" y="10" width="12" height="7" rx="1"/><path d="M7 7h1M11 7h1"/>',
+  'g-milch': '<path d="M8 3h8l-1 4v12a2 2 0 01-2 2h-2a2 2 0 01-2-2V7z"/><path d="M9 12h6"/>',
+  'g-duerr': '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M7 8h10M7 12h10M7 16h10"/>',
+  'g-mixer': '<path d="M7 3h10l-2 10H9z"/><path d="M8 17h8l1 4H7z"/><path d="M12 13v4"/>',
+};
+const gSymbol = id => `<svg class="gsym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GSYM[id] || '<path d="M12 21v-9"/><ellipse cx="12" cy="7" rx="4" ry="5"/>'}</svg>`;
+let richtung = '';   /* 'vor', 'zurueck' oder 'tab' für die Übergangs-Animation */
 
 /* Bild verkleinern und als JPEG-Text speichern (spart Platz im Gratis-Speicher). */
 function komprimieren(file, maxSeite, qualitaet) {
@@ -76,15 +95,25 @@ const geraet = id => S.geraete.find(g => g.id === id);
 const rezept = id => S.rezepte.find(r => r.id === id);
 const nachTitel = (a, b) => a.titel.localeCompare(b.titel, 'de');
 
-function gehe(v) { if (view) stapel.push(view); view = v; window.scrollTo(0, 0); render(); }
-function zurueck() { view = stapel.pop() || null; window.scrollTo(0, 0); render(); }
+function gehe(v) { if (view) stapel.push(view); view = v; richtung = 'vor'; window.scrollTo(0, 0); render(); }
+function zurueck() { view = stapel.pop() || null; richtung = 'zurueck'; window.scrollTo(0, 0); render(); }
 
 function render() {
   document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   const { titel, html } = view ? ansicht(view) : tabAnsicht();
   document.getElementById('title').textContent = titel;
   document.getElementById('subtitle').textContent = '';
-  document.getElementById('view').innerHTML = html;
+  /* Im Rezept steht der Titel groß in Handschrift, der Kopf bleibt dann leer */
+  document.querySelector('.top').classList.toggle('leise', !!(view && view.name === 'rezept'));
+  const el = document.getElementById('view');
+  el.innerHTML = html;
+  el.classList.remove('enter', 'vor', 'zurueck', 'tab');
+  if (richtung) {
+    [...el.children].forEach((c, i) => c.style.setProperty('--i', i));
+    el.querySelectorAll('.liste > li, .raster > *').forEach((c, i) => c.style.setProperty('--i', i + 1));
+    void el.offsetWidth; el.classList.add('enter', richtung);
+  }
+  richtung = '';
 }
 
 function tabAnsicht() {
@@ -114,9 +143,9 @@ function geraeteListe() {
   const karten = S.geraete.map(g => {
     const n = S.rezepte.filter(r => r.geraete.includes(g.id)).length;
     return `<button class="gkarte" data-act="geraet" data-id="${g.id}">
-      <span class="gname">${esc(g.name)}</span><span class="gzahl">${multi(n, 'Rezept', 'Rezepte')}</span></button>`;
+      ${gSymbol(g.id)}<span class="gname">${esc(g.name)}</span><span class="gzahl">${multi(n, 'Rezept', 'Rezepte')}</span></button>`;
   }).join('');
-  return `<div class="raster">${karten}<button class="gkarte neu" data-act="geraet-neu">+ Gerät</button></div>
+  return `<div class="kopfbild" role="img" aria-label="Unser Kochbuch"></div><div class="raster">${karten}<button class="gkarte neu" data-act="geraet-neu">+ Gerät</button></div>
     <p class="hinweis">Tippe ein Gerät an, um seine Rezepte zu sehen. Ein Rezept kann auch mehreren Geräten gehören (z. B. Mixer und Topf).</p>`;
 }
 
@@ -128,7 +157,7 @@ function geraetAnsicht(id) {
     <div class="topbar"><button class="zur" data-act="zurueck">‹ Zurück</button>
       <div class="knopfreihe"><button class="ghost klein" data-act="geraet-umbenennen" data-id="${id}">Umbenennen</button>
       <button class="ghost klein gefahr" data-act="geraet-loeschen" data-id="${id}">Löschen</button></div></div>
-    ${liste.length ? rezeptZeilen(liste) : `<p class="hinweis">Noch keine Rezepte für ${esc(g.name)}.</p>`}
+    ${liste.length ? rezeptZeilen(liste) : `<div class="leer">${gSymbol(id)}<b>Noch keine Rezepte für ${esc(g.name)}</b><br>Leg unten eins an oder hol dir eins aus den Ideen.</div>`}
     <button class="primary" data-act="rezept-neu" data-geraet="${id}">+ Rezept für ${esc(g.name)}</button>` };
 }
 
@@ -136,7 +165,8 @@ function geraetAnsicht(id) {
 function rezeptInhalt() {
   const q = suche.trim().toLowerCase();
   const liste = S.rezepte.filter(r => !q || r.titel.toLowerCase().includes(q) || (r.zutaten || '').toLowerCase().includes(q)).sort(nachTitel);
-  return liste.length ? rezeptZeilen(liste) : `<p class="hinweis">${S.rezepte.length ? 'Nichts gefunden.' : 'Noch keine Rezepte.'}</p>`;
+  return liste.length ? rezeptZeilen(liste) : (S.rezepte.length ? `<p class="hinweis">Nichts gefunden für „${esc(suche.trim())}“.</p>`
+    : `<div class="leer">${gSymbol('g-topf')}<b>Noch keine Rezepte</b><br>Leg eins an, übertrag einen Screenshot oder stöber in den Ideen.</div>`);
 }
 function rezepteListe() {
   return `<input class="suche" type="search" placeholder="Rezept oder Zutat suchen" value="${esc(suche)}" data-input="suche">
@@ -149,7 +179,7 @@ function ideenListe() {
   const karten = S.geraete.map(g => {
     const n = (IDEEN[g.id] || []).length;
     return `<button class="gkarte" data-act="ideen-geraet" data-id="${g.id}">
-      <span class="gname">${esc(g.name)}</span><span class="gzahl">${n ? multi(n, 'Idee', 'Ideen') : 'Noch keine Ideen'}</span></button>`;
+      ${gSymbol(g.id)}<span class="gname">${esc(g.name)}</span><span class="gzahl">${n ? multi(n, 'Idee', 'Ideen') : 'Noch keine Ideen'}</span></button>`;
   }).join('');
   const offen = S.geraete.filter(g => !IDEEN[g.id]).map(g => g.name);
   const hinweis = offen.length ? `<p class="hinweis"><strong>Offen:</strong> Für ${esc(offen.join(', '))} fehlen noch Ideen. Bei der nächsten Support-Abfrage mit Claude nachreichen.</p>` : '';
@@ -251,11 +281,13 @@ function formSenden(f) {
   const iid = f.dataset.import;
   if (iid) S.importe = S.importe.filter(i => i.id !== iid);
   speichern();
-  toast(iid ? 'Gespeichert. Screenshots gelöscht.' : 'Gespeichert.');
+  toast(iid ? '✓ Gespeichert. Screenshots gelöscht.' : '✓ Gespeichert.');
   stapel = [];
   view = { name: 'rezept', id };
+  richtung = 'vor';
   window.scrollTo(0, 0);
   render();
+  document.querySelector('.rkopf')?.classList.add('frisch');
 }
 
 /* ---------- Einfügen (Screenshots) ---------- */
@@ -269,7 +301,7 @@ function importListe() {
     </div></div>`).join('');
   return `<button class="primary" data-act="import-neu">Screenshots einfügen</button>
     <p class="hinweis">Screenshots vom Handy einfügen und in Ruhe übertragen. Nach dem Speichern des Rezepts werden die Screenshots aus der App gelöscht.</p>
-    ${karten || '<p class="hinweis">Gerade nichts zum Übertragen.</p>'}
+    ${karten || `<div class="leer">${gSymbol('g-duerr')}<b>Gerade nichts zum Übertragen</b><br>Eingefügte Screenshots warten hier, bis du Zeit hast.</div>`}
     <input type="file" id="import-datei" accept="image/*" multiple hidden>`;
 }
 
@@ -298,7 +330,7 @@ function mehrSeite() {
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click', e => {
   const tabBtn = e.target.closest('.tabbar button');
-  if (tabBtn) { tab = tabBtn.dataset.tab; view = null; stapel = []; window.scrollTo(0, 0); render(); return; }
+  if (tabBtn) { tab = tabBtn.dataset.tab; view = null; stapel = []; richtung = 'tab'; window.scrollTo(0, 0); render(); return; }
   const t = e.target.closest('[data-act]');
   if (!t) return;
   const a = t.dataset.act, id = t.dataset.id;
@@ -335,9 +367,12 @@ document.addEventListener('click', e => {
     }
     case 'rezept-loeschen': {
       const r = rezept(id); if (!r) break;
-      if (!confirm(`„${r.titel}“ wirklich löschen? Das lässt sich nicht rückgängig machen.`)) break;
+      if (!confirm(`„${r.titel}“ wirklich löschen?`)) break;
+      const pos = S.rezepte.indexOf(r);
       S.rezepte = S.rezepte.filter(x => x.id !== id);
-      speichern(); view = null; stapel = []; render(); break;
+      speichern(); view = null; stapel = []; richtung = 'zurueck'; render();
+      toast('Rezept gelöscht', 'Rückgängig', () => { S.rezepte.splice(Math.min(pos, S.rezepte.length), 0, r); speichern(); gehe({ name: 'rezept', id: r.id }); });
+      break;
     }
     case 'foto-hinzu': {
       const inp = document.getElementById('foto-datei');
@@ -347,20 +382,28 @@ document.addEventListener('click', e => {
     case 'foto-loeschen': {
       const r = rezept(id); if (!r) break;
       if (!confirm('Foto löschen?')) break;
+      const foto = r.fotos.find(f => f.id === t.dataset.fid);
       r.fotos = r.fotos.filter(f => f.id !== t.dataset.fid);
-      speichern(); render(); break;
+      speichern(); render();
+      if (foto) toast('Foto gelöscht', 'Rückgängig', () => { r.fotos.push(foto); speichern(); render(); });
+      break;
     }
     case 'notiz-speichern': {
       const r = rezept(id); const txt = (document.getElementById('neue-notiz').value || '').trim();
       if (!r || !txt) break;
       r.notizen.push({ id: uid(), text: txt, von: autorName(), at: jetzt() });
-      speichern(); render(); break;
+      speichern(); render();
+      const neu = [...document.querySelectorAll('.notiz')].pop(); if (neu) neu.classList.add('frisch');
+      toast('✓ Notiz gespeichert'); break;
     }
     case 'notiz-loeschen': {
       const r = rezept(id); if (!r) break;
       if (!confirm('Notiz löschen?')) break;
+      const notiz = r.notizen.find(n => n.id === t.dataset.nid);
       r.notizen = r.notizen.filter(n => n.id !== t.dataset.nid);
-      speichern(); render(); break;
+      speichern(); render();
+      if (notiz) toast('Notiz gelöscht', 'Rückgängig', () => { r.notizen.push(notiz); r.notizen.sort((a, b) => a.at.localeCompare(b.at)); speichern(); render(); });
+      break;
     }
     case 'import-neu': document.getElementById('import-datei').click(); break;
     case 'import-uebertragen': gehe({ name: 'edit', importId: id }); break;
@@ -380,6 +423,14 @@ document.addEventListener('input', e => {
   if (e.target.dataset && e.target.dataset.input === 'suche') {
     suche = e.target.value;
     document.getElementById('rlist').innerHTML = rezeptInhalt();
+  }
+});
+
+document.addEventListener('keydown', e => {
+  /* Strg/⌘ + Enter: Notiz oder Rezept speichern */
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+    if (e.target.id === 'neue-notiz') { e.preventDefault(); document.querySelector('[data-act="notiz-speichern"]')?.click(); }
+    else if (e.target.closest && e.target.closest('#rform')) { e.preventDefault(); e.target.closest('#rform').requestSubmit(); }
   }
 });
 
@@ -430,4 +481,5 @@ function exportieren() {
   a.click();
 }
 
+richtung = 'tab';
 render();

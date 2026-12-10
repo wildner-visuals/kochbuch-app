@@ -22,3 +22,9 @@ Stand: 09.12.2026 (Version 2: Reiter Ideen)
 - Wünsche von Julius und Partnerin sammeln und gebündelt umsetzen.
 - Texterkennung der Screenshots prüfen.
 - Fotos in Supabase Storage verlagern, falls der Speicher knapp wird.
+
+## Änderung 10.12.2026 (Opus 5.5, Gestaltung & Bewegung, SW v4)
+- Eigenes App-Symbol (Kochtopf auf Terrakotta, SVG + PNGs), Kopfbild auf der Startseite, Linien-Symbole je Gerät und in der Tab-Leiste.
+- Übergänge: Reiter gestaffelt, Rezept/Gerät gleitet seitlich rein und zurück; Tipp-Rückmeldung, Tipp-Flächen ≥ 44 px.
+- Rückgängig im Hinweis bei gelöschten Rezepten, Notizen und Fotos; Strg/⌘ + Enter speichert Notiz und Rezept.
+- Besserer Kontrast im Dunkelmodus (eigene Textfarbe für Akzent), freundliche leere Zustände, Neuigkeiten-Fenster `news.js` (`kochbuch.news`).

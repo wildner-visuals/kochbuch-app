@@ -1,7 +1,7 @@
 /* Service Worker: macht die App offline nutzbar. Bei Änderungen an Dateien VERSION erhöhen. */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = 'kochbuch-' + VERSION;
-const FILES = ['./', 'index.html', 'style.css', 'cloud.js', 'ideen.js', 'app.js', 'hilfe.js', 'zoomsperre.js', 'manifest.webmanifest',
+const FILES = ['./', 'index.html', 'style.css', 'cloud.js', 'ideen.js', 'app.js', 'hilfe.js', 'news.js', 'kopf.svg', 'zoomsperre.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

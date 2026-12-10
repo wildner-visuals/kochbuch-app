@@ -93,3 +93,64 @@ form textarea { resize: vertical; }
 /* Hinweis-Leiste */
 #toast { position: fixed; left: 16px; right: 16px; bottom: calc(92px + var(--safe-b)); background: var(--text); color: var(--bg); padding: 12px 14px; border-radius: 12px; text-align: center; opacity: 0; transform: translateY(10px); transition: .25s; pointer-events: none; z-index: 20; }
 #toast.show { opacity: 1; transform: none; }
+
+/* ---------- Gestaltung & Bewegung (10. Dezember 2026) ---------- */
+:root { --accent-text: #a84d24; }
+@media (prefers-color-scheme: dark) { :root { --accent-text: #f0a072; --accent-soft: #42291c; } }
+.zur, .gkarte.neu, .ghost, .tabbar button.on, .chip.wahl:not(.an) { color: var(--accent-text); }
+.ghost.gefahr { color: var(--danger); }
+@media (prefers-color-scheme: dark) { :root { --danger: #ff8a7a; } }
+
+/* Kopfbild auf der Startseite */
+.kopfbild { aspect-ratio: 340 / 140; max-height: 200px; border-radius: 20px; background: url(kopf.svg) center/cover no-repeat; margin: 0 0 4px; box-shadow: 0 10px 24px -14px rgba(181,86,43,.8); }
+.top.leise h1 { visibility: hidden; height: 0; }
+.top.leise { padding: 0; height: 40px; }
+.top { padding-right: 96px; }
+
+/* Geräte-Karten mit Symbol */
+.gkarte { position: relative; justify-content: flex-start; }
+.gsym { width: 28px; height: 28px; color: var(--accent-text); flex: none; }
+.gkarte .gname { margin-top: 4px; }
+.gkarte .gzahl { margin-top: auto; }
+.gkarte.neu { justify-content: center; }
+
+/* Tabbar: Linien-Symbole mit Pille */
+.tabbar .ti { display: grid; place-items: center; padding: 3px 14px; border-radius: 999px; transition: background-color .25s ease-out, transform .15s ease-out; }
+.tabbar .ti svg { width: 24px; height: 24px; display: block; }
+.tabbar button.on .ti { background: var(--accent-soft); }
+.tabbar button:active .ti { transform: scale(.9); }
+.tabbar { background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+
+/* Tipp-Flächen und Rückmeldung */
+.klein { min-height: 44px; }
+.chip { min-height: 44px; }
+.x { min-width: 44px; min-height: 44px; font-size: 20px; border-radius: 50%; }
+.x:active { background: var(--accent-soft); }
+.gkarte, .primary, .ghost, .chip, .liste button, .zur, .x { transition: transform .15s ease-out, background-color .2s ease-out, color .2s ease-out, border-color .2s ease-out; }
+.gkarte:active, .primary:active, .ghost:active, .chip:active { transform: scale(.96); }
+.liste button:active { background: var(--accent-soft); }
+.chip.wahl.an { animation: pop .3s cubic-bezier(.2,.9,.3,1.5); }
+
+/* Leere Zustände */
+.leer { text-align: center; color: var(--muted); padding: 28px 12px; }
+.leer .gsym { display: block; width: 56px; height: 56px; padding: 14px; margin: 0 auto 10px; border-radius: 50%; background: var(--accent-soft); box-sizing: content-box; }
+.leer b { color: var(--text); }
+
+/* Übergänge: Reiter gestaffelt, vor/zurück seitlich */
+#view.enter.tab > *, #view.enter .liste > li, #view.enter .raster > * { animation: rise .3s ease-out both; animation-delay: calc(min(var(--i, 0), 10) * 35ms); }
+#view.enter.vor { animation: rein .26s cubic-bezier(.2,.8,.2,1); }
+#view.enter.zurueck { animation: raus .26s cubic-bezier(.2,.8,.2,1); }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes rein { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes raus { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { transform: scale(.9); } 60% { transform: scale(1.06); } 100% { transform: none; } }
+.rkopf.frisch, .notiz.frisch { animation: pop .45s cubic-bezier(.2,.9,.3,1.4); }
+.notiz.frisch { animation: glow 1.2s ease-out; }
+@keyframes glow { from { background: var(--accent-soft); } to { background: transparent; } }
+
+/* Hinweis mit Rückgängig */
+#toast { display: flex; align-items: center; justify-content: center; gap: 14px; transition: opacity .25s ease-out, transform .25s ease-out; }
+#toast.has-action { pointer-events: auto; justify-content: space-between; padding: 6px 6px 6px 16px; }
+#toast .t-act { border: 0; background: color-mix(in srgb, var(--bg) 20%, transparent); color: var(--bg); font-weight: 700; border-radius: 10px; min-height: 44px; padding: 0 14px; }
+:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
