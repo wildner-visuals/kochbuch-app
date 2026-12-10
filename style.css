@@ -102,7 +102,7 @@ form textarea { resize: vertical; }
 @media (prefers-color-scheme: dark) { :root { --danger: #ff8a7a; } }
 
 /* Kopfbild auf der Startseite */
-.kopfbild { aspect-ratio: 340 / 140; max-height: 200px; border-radius: 20px; background: url(kopf.svg) center/cover no-repeat; margin: 0 0 4px; box-shadow: 0 10px 24px -14px rgba(181,86,43,.8); }
+.kopfbild { aspect-ratio: 340 / 140; max-height: 220px; border-radius: 20px; background: url(kopf.svg) center/cover no-repeat; margin: 0 0 12px; box-shadow: 0 10px 24px -14px rgba(181,86,43,.8); }
 .top.leise h1 { visibility: hidden; height: 0; }
 .top.leise { padding: 0; height: 40px; }
 .top { padding-right: 96px; }
@@ -154,3 +154,4 @@ form textarea { resize: vertical; }
 #toast .t-act { border: 0; background: color-mix(in srgb, var(--bg) 20%, transparent); color: var(--bg); font-weight: 700; border-radius: 10px; min-height: 44px; padding: 0 14px; }
 :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+.kopfbild + .raster { margin-top: 0; }

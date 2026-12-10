@@ -28,3 +28,7 @@ Stand: 09.12.2026 (Version 2: Reiter Ideen)
 - Übergänge: Reiter gestaffelt, Rezept/Gerät gleitet seitlich rein und zurück; Tipp-Rückmeldung, Tipp-Flächen ≥ 44 px.
 - Rückgängig im Hinweis bei gelöschten Rezepten, Notizen und Fotos; Strg/⌘ + Enter speichert Notiz und Rezept.
 - Besserer Kontrast im Dunkelmodus (eigene Textfarbe für Akzent), freundliche leere Zustände, Neuigkeiten-Fenster `news.js` (`kochbuch.news`).
+
+## Änderung 10.12.2026 (Kopfbild, SW v5)
+- Kopfbild neu gezeichnet (Topf und Schriftzug getrennt), Abstand zu den Kacheln ergänzt.
+- Nicht auf dem Handy geprüft (Vorschau im Browser zeigte keine Seite). Bitte kurz ansehen.
