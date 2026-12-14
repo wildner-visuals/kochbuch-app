@@ -36,13 +36,20 @@ function ekHaushalt() {
 
 function gruppenKarte() {
   const aktivId = (Cloud.aktiv() || {}).id;
-  const zeilen = Cloud.gruppen().map(g => `<li class="ekp"><button class="ekcheck${g.id === aktivId ? ' an' : ''}" data-act="gruppe-aktiv" data-id="${g.id}" aria-pressed="${g.id === aktivId}">
-      <span class="box" aria-hidden="true">${g.id === aktivId ? '✓' : ''}</span><span class="ptext">${esc(g.name)}</span><span class="pmenge">Code ${esc(g.code)}</span></button>
-      <button class="x" data-act="gruppe-teilen" data-id="${g.id}" aria-label="Code teilen">⇪</button>
-      <button class="x" data-act="gruppe-verlassen" data-id="${g.id}" aria-label="Gruppe auf diesem Gerät verlassen">×</button></li>`).join('');
+  const zeilen = Cloud.gruppen().map(g => {
+    const an = g.id === aktivId;
+    return `<div class="gr-zeile">
+      <button class="gr-wahl${an ? ' an' : ''}" data-act="gruppe-aktiv" data-id="${g.id}" aria-pressed="${an}">
+        <span class="gr-box" aria-hidden="true">${an ? '✓' : ''}</span>
+        <span class="gr-text"><span class="gr-name">${esc(g.name)}</span><span class="gr-code">Code ${esc(g.code)}</span></span>
+      </button>
+      <button class="gr-aktion" data-act="gruppe-teilen" data-id="${g.id}" aria-label="Code teilen">⇪</button>
+      <button class="gr-aktion" data-act="gruppe-verlassen" data-id="${g.id}" aria-label="Gruppe auf diesem Gerät verlassen">×</button>
+    </div>`;
+  }).join('');
   return `<div class="card"><h3>Gruppen</h3>
     <p class="hinweis">Ihr landet immer in der Gruppe, die gerade aktiv ist. Für Urlaube legst du eine neue Gruppe an. Die Gruppe bleibt in der Cloud; mit dem Code kommt ihr auf jedem Gerät wieder hinein.</p>
-    ${zeilen ? `<ul class="liste ekl">${zeilen}</ul>` : ''}
+    ${zeilen ? `<div class="gr-liste">${zeilen}</div>` : ''}
     <div class="knopfreihe"><button class="ghost" data-act="gruppe-neu">+ Neue Gruppe</button><button class="ghost" data-act="gruppe-beitreten">Gruppe beitreten</button></div></div>`;
 }
 

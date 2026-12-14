@@ -58,3 +58,5 @@ Stand: 14.12.2026 (Gruppen mit Gruppencode statt Konten; SW v8)
 - Gruppe verlassen nur auf diesem Gerät; die Gruppe bleibt in der Cloud.
 - `cloud.js` ist nicht mehr identisch mit Anouk-App, Haus-Cockpit und Finanzrechner (die bleiben beim Konten-Login).
 - Offen: Gruppe in der Cloud löschen (nur auf dem Gerät verlassen geht). Name nachträglich ändern. Bei gleichzeitiger Bearbeitung gewinnt der letzte Stand.
+
+- Version 9 (14.12.2026): Gruppenliste unter Mehr neu formatiert (Name, Code, Aktionen nebeneinander statt gestapelt).
