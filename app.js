@@ -322,6 +322,7 @@ function mehrSeite() {
   return `
     <div class="card"><h3>Konto</h3><p>Angemeldet als ${esc(autorName())}</p>
       <button class="ghost" data-act="abmelden">Abmelden</button></div>
+    ${gruppenKarte()}
     <div class="card"><h3>Schrift</h3><p class="hinweis">Rezepte und Notizen in Handschrift oder normal anzeigen.</p>
       <div class="knopfreihe">
         <button class="${schrift === 'hand' ? 'primary' : 'ghost'}" data-act="schrift" data-wert="hand">Handschrift</button>

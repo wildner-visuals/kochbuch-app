@@ -8,7 +8,10 @@ let heuteMahl = 'mittag';
 function ekErgaenzen(d) {
   d.einkauf = Array.isArray(d.einkauf) ? d.einkauf : [];
   d.vorrat = Array.isArray(d.vorrat) ? d.vorrat : [];
-  d.haushalt = d.haushalt && typeof d.haushalt === 'object' ? d.haushalt : { name: '', code: '' };
+  d.haushalte = Array.isArray(d.haushalte) ? d.haushalte : [];
+  if (!d.haushalte.length && d.haushalt && d.haushalt.code) d.haushalte.push({ id: 'h-' + d.haushalt.code, name: d.haushalt.name, code: d.haushalt.code });
+  if (!d.haushalte.some(h => h.id === d.aktivHaushalt)) d.aktivHaushalt = d.haushalte[0] ? d.haushalte[0].id : null;
+  d.plan = d.plan || null;
   d.personen = Array.isArray(d.personen) ? d.personen : [];
   return d;
 }
@@ -35,24 +38,31 @@ function einkaufTab() {
   return { titel: 'Einkauf', html: ekHaushalt() + ekListenHtml() };
 }
 
+const ekAktiv = () => S.haushalte.find(h => h.id === S.aktivHaushalt) || null;
+
 function ekHaushalt() {
-  const h = S.haushalt;
-  if (!h.code) {
-    return `<div class="card"><h3>Haushalt</h3>
-      <p class="hinweis">Lege einen Haushalt mit Name und Code an. Der Code ist das, womit andere später dazukommen.</p>
-      <button class="primary" data-act="ek-haushalt-neu">Haushalt anlegen</button></div>`;
+  const aktiv = ekAktiv();
+  if (!S.haushalte.length) {
+    return `<div class="card"><h3>Gruppe</h3><p class="hinweis">Noch keine Gruppe. Leg unter Mehr eine an, z. B. „Wir zwei“, „Familie“ oder „Urlaub Ostsee“.</p></div>`;
   }
-  return `<div class="card haushalt"><h3>Haushalt „${esc(h.name)}“</h3>
-    <p class="code" aria-label="Haushaltscode">${esc(h.code)}</p>
-    <div class="knopfreihe">
-      <button class="ghost" data-act="ek-haushalt-teilen">Code teilen</button>
-      <button class="ghost gefahr" data-act="ek-haushalt-loeschen">Haushalt entfernen</button>
-    </div>
-    <p class="hinweis">Diesen Code brauchst du, um denselben Haushalt auf einem anderen Gerät zu öffnen.</p></div>`;
+  const wahl = `<div class="chips">${S.haushalte.map(h => `<button type="button" class="chip${h.id === S.aktivHaushalt ? ' an' : ''}" data-act="ek-gruppe-wahl" data-id="${h.id}" aria-pressed="${h.id === S.aktivHaushalt}">${esc(h.name)}</button>`).join('')}</div>`;
+  return `<div class="card"><h3>Gruppe</h3>${wahl}${aktiv ? `<p class="hinweis">Code ${esc(aktiv.code)}</p>` : ''}</div>`;
+}
+
+function gruppenKarte() {
+  const zeilen = S.haushalte.map(h => `<li class="ekp"><button class="ekcheck${h.id === S.aktivHaushalt ? ' an' : ''}" data-act="gruppe-aktiv" data-id="${h.id}" aria-pressed="${h.id === S.aktivHaushalt}">
+      <span class="box" aria-hidden="true">${h.id === S.aktivHaushalt ? '✓' : ''}</span><span class="ptext">${esc(h.name)}</span><span class="pmenge">Code ${esc(h.code)}</span></button>
+      <button class="x" data-act="gruppe-teilen" data-id="${h.id}" aria-label="Code teilen">⇪</button>
+      <button class="x" data-act="gruppe-loeschen" data-id="${h.id}" aria-label="Gruppe löschen">×</button></li>`).join('');
+  return `<div class="card"><h3>Gruppen</h3>
+    <p class="hinweis">Eine Gruppe ist z. B. „Wir zwei“, „Familie“ oder „Urlaub Ostsee“. Listen und Pläne gehören zur gewählten Gruppe. Gruppen, Listen und Pläne gleichen sich über die gemeinsame Cloud-Zeile eures Kontos (Tinkerbell/Pan) ab.</p>
+    ${zeilen ? `<ul class="liste ekl">${zeilen}</ul>` : '<p class="hinweis">Noch keine Gruppe.</p>'}
+    <div class="knopfreihe"><button class="ghost" data-act="gruppe-neu">+ Gruppe erstellen</button></div>
+    <p class="hinweis">Beitreten mit Code über andere Konten folgt, sobald der Server-Schritt freigegeben ist.</p></div>`;
 }
 
 function ekListenHtml() {
-  const listen = S.einkauf.map(l => {
+  const listen = S.einkauf.filter(l => !l.haushaltId || l.haushaltId === S.aktivHaushalt).map(l => {
     const urlaub = ekIstUrlaub(l);
     const kopf = urlaub ? `Urlaub · ${l.personen} Personen · ${l.tage} Tage` : `${l.punkte.length} ${l.punkte.length === 1 ? 'Eintrag' : 'Einträge'}`;
     const zeilen = l.punkte.map(p => {
@@ -111,7 +121,15 @@ function heuteTab() {
   return { titel: 'Heute', html: heuteHtml() };
 }
 
+const heuteYmd = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+
 function heuteHtml() {
+  const r0 = S.plan && S.plan.datum === heuteYmd() ? rezept(S.plan.rid) : null;
+  const planKarte = r0 ? `<div class="card plan"><h3>Heute geplant</h3>
+    <p><strong>${esc(r0.titel)}</strong> · ${esc((EK_MAHLZEITEN.find(m => m[0] === S.plan.mahl) || [])[1] || '')}</p>
+    <p class="hinweis">Eingeplant von ${esc(S.plan.von)}, ${datum(S.plan.at)}</p>
+    <div class="knopfreihe"><button class="ghost" data-act="rezept" data-id="${r0.id}">Rezept ansehen</button>
+    <button class="ghost klein gefahr" data-act="heute-plan-loeschen">Entfernen</button></div></div>` : '';
   const kinder = S.personen.filter(p => p.art === 'Kind');
   const juengstes = kinder.length ? Math.min(...kinder.map(k => k.monate)) : null;
   const mahl = `<div class="chips mahlzeit" role="group" aria-label="Mahlzeit">${EK_MAHLZEITEN.map(([k, l]) =>
@@ -159,10 +177,11 @@ function heuteHtml() {
     ? `<h3 class="abschnitt">Aus deinen Rezepten</h3><ul class="liste">${vorschlaege.map(v => `<li>
         <button data-act="rezept" data-id="${v.r.id}"><span class="rtitel">${esc(v.r.titel)}</span>
           <span class="rsub">${S.vorrat.length ? `${v.hab.length} von ${v.n} Zutaten zu Hause` : `${v.n} Zutaten`}${v.fehlt.length && S.vorrat.length ? ' · fehlt: ' + esc(v.fehlt.slice(0, 3).join(', ')) + (v.fehlt.length > 3 ? ' …' : '') : ''}</span>
-        </button></li>`).join('')}</ul>`
+        </button>
+        <div class="vknopf"><button class="ghost klein" data-act="heute-kochen" data-id="${v.r.id}">Heute kochen</button></div></li>`).join('')}</ul>`
     : `<div class="leer">${gSymbol('g-topf')}<b>Noch keine passenden Rezepte</b><br>Leg Rezepte an oder trag unter „Zu Hause“ ein, was da ist.</div>`;
 
-  return `${mahl}${personenKarte}${kindHinweis}${beikost}${vorratKarte}${rezepte}`;
+  return `${planKarte}${mahl}${personenKarte}${kindHinweis}${beikost}${vorratKarte}${rezepte}`;
 }
 
 /* Rezepte für die gewählte Mahlzeit, sortiert nach dem, was zu Hause ist. */
@@ -183,33 +202,48 @@ function ekVorschlaege() {
 function ekListe(lid) { return S.einkauf.find(l => l.id === lid); }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act^="ek-"], [data-act^="heute-"]');
+  const t = e.target.closest('[data-act^="ek-"], [data-act^="heute-"], [data-act^="gruppe-"]');
   if (!t) return;
   const a = t.dataset.act, lid = t.dataset.lid, pid = t.dataset.pid, id = t.dataset.id;
   const l = ekListe(lid);
   switch (a) {
-    case 'ek-haushalt-neu': {
-      const name = (prompt('Name des Haushalts (z. B. Wildners oder Urlaub Ostsee)') || '').trim();
+    case 'ek-gruppe-wahl': S.aktivHaushalt = id; speichern(); render(); break;
+    case 'gruppe-neu': {
+      const name = (prompt('Name der Gruppe (z. B. Wir zwei, Familie, Urlaub Ostsee)') || '').trim();
       if (!name) break;
-      S.haushalt = { name, code: ekCode(), angelegt: jetzt() };
-      speichern(); render(); toast('Haushalt angelegt.'); break;
+      const g = { id: uid(), name, code: ekCode(), angelegt: jetzt() };
+      S.haushalte.push(g); S.aktivHaushalt = g.id; speichern(); render(); toast('Gruppe angelegt.'); break;
     }
-    case 'ek-haushalt-teilen': {
-      const text = `Haushalt „${S.haushalt.name}“ im Kochbuch · Code: ${S.haushalt.code}`;
-      if (navigator.share) { navigator.share({ title: 'Haushalt', text }).catch(() => {}); break; }
+    case 'gruppe-aktiv': S.aktivHaushalt = id; speichern(); render(); break;
+    case 'gruppe-teilen': {
+      const g = S.haushalte.find(h => h.id === id); if (!g) break;
+      const text = `Gruppe „${g.name}“ im Kochbuch · Code: ${g.code}`;
+      if (navigator.share) { navigator.share({ title: 'Gruppe', text }).catch(() => {}); break; }
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('Code kopiert.'), () => toast(text));
       else toast(text);
       break;
     }
-    case 'ek-haushalt-loeschen': {
-      if (!confirm('Haushalt auf diesem Gerät entfernen? Die Listen bleiben erhalten.')) break;
-      S.haushalt = { name: '', code: '' }; speichern(); render(); break;
+    case 'gruppe-loeschen': {
+      const g = S.haushalte.find(h => h.id === id); if (!g) break;
+      if (!confirm(`Gruppe „${g.name}“ löschen? Ihre Listen werden mit entfernt.`)) break;
+      S.haushalte = S.haushalte.filter(h => h.id !== id);
+      S.einkauf = S.einkauf.filter(l => l.haushaltId !== id);
+      if (S.aktivHaushalt === id) S.aktivHaushalt = S.haushalte[0] ? S.haushalte[0].id : null;
+      if (S.plan && S.plan.gruppe === id) S.plan = null;
+      speichern(); render(); break;
     }
+    case 'heute-kochen': {
+      if (!S.aktivHaushalt) { toast('Erst eine Gruppe anlegen, unter Mehr.'); break; }
+      S.plan = { datum: heuteYmd(), mahl: heuteMahl, rid: id, gruppe: S.aktivHaushalt, von: autorName(), at: jetzt() };
+      speichern(); render(); toast('Für heute eingeplant.'); break;
+    }
+    case 'heute-plan-loeschen': S.plan = null; speichern(); render(); break;
     case 'ek-liste-neu': {
       const urlaub = t.dataset.typ === 'urlaub';
       const name = (prompt(urlaub ? 'Name der Urlaubsliste (z. B. Ostsee Juli)' : 'Name der Liste', urlaub ? '' : 'Wocheneinkauf') || '').trim();
       if (!name) break;
-      const neu = { id: uid(), name, typ: urlaub ? 'urlaub' : 'einkauf', punkte: [] };
+      if (!S.aktivHaushalt) { toast('Erst eine Gruppe anlegen, unter Mehr.'); break; }
+      const neu = { id: uid(), name, typ: urlaub ? 'urlaub' : 'einkauf', punkte: [], haushaltId: S.aktivHaushalt };
       if (urlaub) { neu.personen = 2; neu.tage = 7; }
       S.einkauf.push(neu); speichern(); render(); break;
     }

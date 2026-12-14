@@ -1,6 +1,6 @@
 # Status: Kochbuch-App
 
-Stand: 11.12.2026 (Version 3: Einkauf, Haushalt, Heute; SW v6)
+Stand: 14.12.2026 (Version 3: Einkauf, Gruppen unter Mehr, Heute; SW v7)
 
 ## Version 1 (live)
 - Geräte als Reiter: Airfryer, Pfanne, Topf, Backofen, Milchmaschine, Dörrautomat, Mixer. Geräte anlegen, umbenennen, löschen.
@@ -44,3 +44,8 @@ Stand: 11.12.2026 (Version 3: Einkauf, Haushalt, Heute; SW v6)
 - Gäste ohne Anmeldung (Urlaub an andere Leute schicken): braucht Supabase-Tabellen mit Code-Zugriff und eine Gastansicht. Das liegt außerhalb dieses Ordners (gemeinsames Supabase „Privat“) und braucht eine Freigabe von Julius. Bis dahin funktioniert der Haushalt nur auf den Geräten mit Anmeldung.
 - Die Heute-Vorschläge kommen nur aus den eigenen Rezepten und der Beikost-Liste, keine Internet-Rezepte.
 - Nicht auf dem Handy geprüft.
+
+## Änderung 14.12.2026 (SW v7)
+- Gruppen: mehrere Gruppen anlegen, wechseln, Code teilen, löschen. Verwaltung unter Mehr. Listen gehören zur gewählten Gruppe.
+- Heute kochen: Rezepte können für heute eingeplant werden. Der Plan steht oben im Reiter Heute, für beide Konten sichtbar (gemeinsame Cloud-Zeile).
+- Offen: Beitreten mit Code über andere Konten (braucht den Server-Schritt in Supabase, Freigabe steht aus).
