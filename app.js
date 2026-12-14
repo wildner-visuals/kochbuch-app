@@ -17,10 +17,10 @@ function autorName() {
 }
 
 function leer() {
-  return {
+  return ekErgaenzen({
     geraete: STANDARD_GERAETE.map(([id, name]) => ({ id: 'g-' + id, name })),
     rezepte: [], importe: [], einstellungen: { schrift: 'hand' }
-  };
+  });
 }
 function laden() {
   try {
@@ -28,7 +28,7 @@ function laden() {
     if (d && Array.isArray(d.rezepte) && Array.isArray(d.geraete)) {
       d.importe = d.importe || [];
       d.einstellungen = d.einstellungen || { schrift: 'hand' };
-      return d;
+      return ekErgaenzen(d);
     }
   } catch (e) { /* kaputt oder leer: neu anlegen */ }
   return leer();
@@ -117,6 +117,8 @@ function render() {
 }
 
 function tabAnsicht() {
+  if (tab === 'heute') return heuteTab();
+  if (tab === 'einkauf') return einkaufTab();
   if (tab === 'geraete') return { titel: 'Geräte', html: geraeteListe() };
   if (tab === 'rezepte') return { titel: 'Rezepte', html: rezepteListe() };
   if (tab === 'ideen') return { titel: 'Ideen', html: ideenListe() };
@@ -171,7 +173,8 @@ function rezeptInhalt() {
 function rezepteListe() {
   return `<input class="suche" type="search" placeholder="Rezept oder Zutat suchen" value="${esc(suche)}" data-input="suche">
     <div id="rlist">${rezeptInhalt()}</div>
-    <button class="primary" data-act="rezept-neu">+ Neues Rezept</button>`;
+    <button class="primary" data-act="rezept-neu">+ Neues Rezept</button>
+    <button class="ghost" data-act="zu-einfuegen">Screenshots übertragen</button>`;
 }
 
 /* ---------- Ideen (100 pro Gerät) ---------- */
@@ -204,7 +207,7 @@ function rezeptAnsicht(id) {
   if (!r) { view = null; return tabAnsicht(); }
   const hand = S.einstellungen.schrift === 'hand' ? ' hand' : '';
   const chips = r.geraete.map(geraet).filter(Boolean).map(g => `<span class="chip">${esc(g.name)}</span>`).join('') || '<span class="hinweis">Kein Gerät</span>';
-  const meta = [r.zeit ? '⏱ ' + esc(r.zeit) : '', r.portionen ? 'Für ' + esc(r.portionen) : ''].filter(Boolean).join(' · ');
+  const meta = [r.zeit ? '⏱ ' + esc(r.zeit) : '', r.portionen ? 'Für ' + esc(r.portionen) : '', (r.mahl || []).map(k => (EK_MAHLZEITEN.find(m => m[0] === k) || [])[1]).filter(Boolean).join(', ')].filter(Boolean).join(' · ');
   const fotos = r.fotos.map(f => `<figure><img src="${f.data}" alt="Foto vom Gericht">
     <figcaption>${esc(f.von)}, ${datum(f.at)} <button class="x" data-act="foto-loeschen" data-id="${r.id}" data-fid="${f.id}" aria-label="Foto löschen">×</button></figcaption></figure>`).join('');
   const notizen = r.notizen.map(n => `<div class="notiz${hand}">
@@ -237,6 +240,10 @@ function editAnsicht(v) {
     const an = werte.geraete.includes(g.id);
     return `<button type="button" class="chip wahl${an ? ' an' : ''}" data-act="chip" data-gid="${g.id}" aria-pressed="${an}">${esc(g.name)}</button>`;
   }).join('');
+  const mahlChips = EK_MAHLZEITEN.map(([k, l]) => {
+    const an = (werte.mahl || []).includes(k);
+    return `<button type="button" class="chip${an ? ' an' : ''}" data-act="chip" data-mahl="${k}" aria-pressed="${an}">${l}</button>`;
+  }).join('');
   const bilder = im ? `<div class="scrollbilder">${im.bilder.map(b => `<img src="${b}" alt="Screenshot">`).join('')}</div>` : '';
   const titel = r ? 'Bearbeiten' : im ? 'Übertragen' : 'Neues Rezept';
   return { titel, html: `
@@ -245,6 +252,8 @@ function editAnsicht(v) {
       <label>Titel<input name="titel" required value="${esc(werte.titel)}"></label>
       <p class="label">Geräte</p>
       <div class="chips" id="chipwahl">${chips}</div>
+      <p class="label">Mahlzeit (optional, für „Heute“)</p>
+      <div class="chips" id="mahlwahl">${mahlChips}</div>
       <div class="zeile">
         <label>Zeit<input name="zeit" placeholder="z. B. 25 Min." value="${esc(werte.zeit)}"></label>
         <label>Portionen<input name="portionen" value="${esc(werte.portionen)}"></label>
@@ -269,7 +278,8 @@ function formSenden(f) {
     portionen: String(d.get('portionen') || '').trim(),
     zutaten: String(d.get('zutaten') || ''),
     schritte: String(d.get('schritte') || ''),
-    geraete: [...f.querySelectorAll('.chip.wahl.an')].map(c => c.dataset.gid)
+    geraete: [...f.querySelectorAll('#chipwahl .chip.wahl.an')].map(c => c.dataset.gid),
+    mahl: [...f.querySelectorAll('#mahlwahl .chip.an')].map(c => c.dataset.mahl)
   };
   let id = f.dataset.rid;
   if (id && rezept(id)) {
@@ -405,6 +415,7 @@ document.addEventListener('click', e => {
       if (notiz) toast('Notiz gelöscht', 'Rückgängig', () => { r.notizen.push(notiz); r.notizen.sort((a, b) => a.at.localeCompare(b.at)); speichern(); render(); });
       break;
     }
+    case 'zu-einfuegen': tab = 'einfuegen'; view = null; stapel = []; richtung = 'tab'; window.scrollTo(0, 0); render(); break;
     case 'import-neu': document.getElementById('import-datei').click(); break;
     case 'import-uebertragen': gehe({ name: 'edit', importId: id }); break;
     case 'import-verwerfen': {
@@ -467,7 +478,7 @@ document.addEventListener('change', async e => {
       const d = JSON.parse(await f.text());
       if (!d || !Array.isArray(d.rezepte) || !Array.isArray(d.geraete)) throw new Error('falsch');
       if (!confirm('Die aktuellen Daten durch das Backup ersetzen?')) return;
-      S = d; S.importe = S.importe || []; S.einstellungen = S.einstellungen || { schrift: 'hand' };
+      S = ekErgaenzen(d); S.importe = S.importe || []; S.einstellungen = S.einstellungen || { schrift: 'hand' };
       speichern(); view = null; stapel = []; render(); toast('Backup eingespielt.');
     } catch (err) { toast('Diese Datei ist kein Kochbuch-Backup.'); }
   }

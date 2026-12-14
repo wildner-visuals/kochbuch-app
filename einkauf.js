@@ -1,0 +1,299 @@
+'use strict';
+/* Einkauf (Listen, Haushalt, Urlaubsliste) und „Heute“ (Was essen wir heute?).
+   Arbeitet mit den Daten aus app.js (S, speichern, render, uid, esc, toast). */
+
+let heuteMahl = 'mittag';
+
+/* Fehlende Felder für ältere Datenstände ergänzen (wird beim Laden und Importieren aufgerufen). */
+function ekErgaenzen(d) {
+  d.einkauf = Array.isArray(d.einkauf) ? d.einkauf : [];
+  d.vorrat = Array.isArray(d.vorrat) ? d.vorrat : [];
+  d.haushalt = d.haushalt && typeof d.haushalt === 'object' ? d.haushalt : { name: '', code: '' };
+  d.personen = Array.isArray(d.personen) ? d.personen : [];
+  return d;
+}
+
+const EK_ZEICHEN = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   /* ohne 0, O, 1, I */
+function ekCode() {
+  const z = new Uint32Array(8); crypto.getRandomValues(z);
+  const s = [...z].map(n => EK_ZEICHEN[n % EK_ZEICHEN.length]).join('');
+  return s.slice(0, 4) + '-' + s.slice(4);
+}
+const zahl = x => (Math.round(x * 100) / 100).toLocaleString('de-DE');
+const kindAlter = m => m < 12 ? m + ' Monate' : Math.floor(m / 12) + ' Jahre' + (m % 12 ? ' und ' + (m % 12) + ' Monate' : '');
+const ekIstUrlaub = l => l.typ === 'urlaub';
+
+/* Vorrat: was gerade zu Hause ist. Wird beim Abhaken auf der Liste ergänzt. */
+function vorratAdd(name) {
+  const n = name.trim();
+  if (!n) return;
+  if (!S.vorrat.some(v => v.toLowerCase() === n.toLowerCase())) S.vorrat.push(n);
+}
+
+/* ---------- Einkauf-Reiter ---------- */
+function einkaufTab() {
+  return { titel: 'Einkauf', html: ekHaushalt() + ekListenHtml() };
+}
+
+function ekHaushalt() {
+  const h = S.haushalt;
+  if (!h.code) {
+    return `<div class="card"><h3>Haushalt</h3>
+      <p class="hinweis">Lege einen Haushalt mit Name und Code an. Der Code ist das, womit andere später dazukommen.</p>
+      <button class="primary" data-act="ek-haushalt-neu">Haushalt anlegen</button></div>`;
+  }
+  return `<div class="card haushalt"><h3>Haushalt „${esc(h.name)}“</h3>
+    <p class="code" aria-label="Haushaltscode">${esc(h.code)}</p>
+    <div class="knopfreihe">
+      <button class="ghost" data-act="ek-haushalt-teilen">Code teilen</button>
+      <button class="ghost gefahr" data-act="ek-haushalt-loeschen">Haushalt entfernen</button>
+    </div>
+    <p class="hinweis">Diesen Code brauchst du, um denselben Haushalt auf einem anderen Gerät zu öffnen.</p></div>`;
+}
+
+function ekListenHtml() {
+  const listen = S.einkauf.map(l => {
+    const urlaub = ekIstUrlaub(l);
+    const kopf = urlaub ? `Urlaub · ${l.personen} Personen · ${l.tage} Tage` : `${l.punkte.length} ${l.punkte.length === 1 ? 'Eintrag' : 'Einträge'}`;
+    const zeilen = l.punkte.map(p => {
+      const gesamt = urlaub && p.menge ? `<span class="pmenge">${zahl(p.menge * l.personen * l.tage)} gesamt</span>` : '';
+      return `<li class="ekp">
+        <button class="ekcheck${p.an ? ' an' : ''}" data-act="ek-check" data-lid="${l.id}" data-pid="${p.id}" aria-pressed="${p.an}">
+          <span class="box" aria-hidden="true">${p.an ? '✓' : ''}</span>
+          <span class="ptext">${esc(p.text)}</span>${gesamt}</button>
+        ${urlaub ? `<button class="ghost klein" data-act="ek-menge" data-lid="${l.id}" data-pid="${p.id}" aria-label="Menge je Person und Tag">Menge</button>` : ''}
+        <button class="x" data-act="ek-punkt-loeschen" data-lid="${l.id}" data-pid="${p.id}" aria-label="Eintrag löschen">×</button>
+      </li>`;
+    }).join('');
+    const hatAbgehakt = l.punkte.some(p => p.an);
+    return `<section class="card ekliste">
+      <div class="topbar"><div><h3>${esc(l.name)}</h3><p class="hinweis">${kopf}</p></div>
+        <div class="knopfreihe">
+          ${urlaub ? `<button class="ghost klein" data-act="ek-urlaub" data-lid="${l.id}">Personen &amp; Tage</button>` : ''}
+          <button class="ghost klein gefahr" data-act="ek-liste-loeschen" data-lid="${l.id}">Löschen</button>
+        </div></div>
+      ${zeilen ? `<ul class="liste ekl">${zeilen}</ul>` : `<p class="hinweis">Noch leer. Unten eintragen, was fehlt.</p>`}
+      <div class="ekadd">
+        <input id="ek-in-${l.id}" type="text" placeholder="Was brauchst du?" data-ek-add data-lid="${l.id}" autocomplete="off" enterkeyhint="done">
+        ${urlaub ? `<input id="ek-menge-${l.id}" class="menge" type="text" inputmode="decimal" placeholder="je Pers./Tag" aria-label="Menge je Person und Tag">` : ''}
+        <button class="ghost klein" data-act="ek-add" data-lid="${l.id}">Hinzufügen</button>
+      </div>
+      ${hatAbgehakt ? `<div class="knopfreihe"><button class="ghost klein" data-act="ek-leeren" data-lid="${l.id}">Abgehakte entfernen</button></div>` : ''}
+    </section>`;
+  }).join('');
+  return `<div class="knopfreihe">
+      <button class="primary" data-act="ek-liste-neu" data-typ="einkauf">+ Einkaufsliste</button>
+      <button class="primary alt" data-act="ek-liste-neu" data-typ="urlaub">+ Urlaubsliste</button>
+    </div>
+    ${listen || `<div class="leer">${gSymbol('g-topf')}<b>Noch keine Liste</b><br>Eine Einkaufsliste für die Woche oder eine Urlaubsliste für die Reise.</div>`}
+    <p class="hinweis">Abhaken heißt gekauft. Was du abhakst, landet unter „Heute“ im Vorrat, damit die Rezeptvorschläge passen. Auf der Urlaubsliste rechnet die App Menge × Personen × Tage.</p>`;
+}
+
+/* ---------- Heute: Was essen wir heute? ---------- */
+const EK_MAHLZEITEN = [['fruehstueck', 'Frühstück'], ['mittag', 'Mittag'], ['abend', 'Abendbrot']];
+
+/* Beikost- und Kinder-Ideen, kuratiert und allgemein. ab = Mindestalter in Monaten. Keine medizinische Beratung. */
+const EK_BEIKOST = [
+  { ab: 6, mahl: ['fruehstueck'], titel: 'Haferbrei mit Banane', zutaten: 'Haferflocken, Banane, Wasser', hinweis: 'Mit Wasser oder Muttermilch anrühren, nicht süßen.' },
+  { ab: 6, mahl: ['fruehstueck'], titel: 'Apfel-Birnen-Brei', zutaten: 'Apfel, Birne', hinweis: 'Ohne Zucker, gut gegart.' },
+  { ab: 6, mahl: ['mittag', 'abend'], titel: 'Kartoffel-Möhren-Brei', zutaten: 'Kartoffel, Möhre, Rapsöl', hinweis: 'Ein Löffel Rapsöl gibt gesunde Fette.' },
+  { ab: 6, mahl: ['mittag', 'abend'], titel: 'Kürbis-Hirse-Brei', zutaten: 'Kürbis, Hirse, Rapsöl', hinweis: 'Hirse vorher gut ausspülen.' },
+  { ab: 9, mahl: ['mittag', 'abend'], titel: 'Hähnchen mit Reis und Brokkoli', zutaten: 'Hähnchenbrust, Reis, Brokkoli, Karotte', hinweis: 'Ohne Salz garen.' },
+  { ab: 9, mahl: ['mittag', 'abend'], titel: 'Linsen-Kartoffel-Brei', zutaten: 'Rote Linsen, Kartoffel, Zwiebel', hinweis: 'Mit Olivenöl verfeinern.' },
+  { ab: 9, mahl: ['mittag'], titel: 'Fischfilet mit Kartoffeln', zutaten: 'Fisch, Kartoffel, Dill', hinweis: 'Gräten entfernen, gut durchgaren.' },
+  { ab: 9, mahl: ['fruehstueck'], titel: 'Quark mit Obst', zutaten: 'Quark, Banane, Beeren', hinweis: 'Ungesüßter Quark.' },
+  { ab: 12, mahl: ['mittag', 'abend'], titel: 'Nudeln mit Gemüsesauce', zutaten: 'Nudeln, Tomate, Zucchini, Karotte', hinweis: 'Familienessen, für das Kind ohne extra Salz.' },
+  { ab: 12, mahl: ['abend'], titel: 'Ofengemüse mit Hähnchen', zutaten: 'Hähnchen, Paprika, Kartoffel, Zucchini', hinweis: 'Familienessen, Salz nur für die Erwachsenen.' },
+  { ab: 12, mahl: ['fruehstueck'], titel: 'Vollkornbrot mit Frischkäse und Gurke', zutaten: 'Vollkornbrot, Frischkäse, Gurke' },
+];
+
+function heuteTab() {
+  return { titel: 'Heute', html: heuteHtml() };
+}
+
+function heuteHtml() {
+  const kinder = S.personen.filter(p => p.art === 'Kind');
+  const juengstes = kinder.length ? Math.min(...kinder.map(k => k.monate)) : null;
+  const mahl = `<div class="chips mahlzeit" role="group" aria-label="Mahlzeit">${EK_MAHLZEITEN.map(([k, l]) =>
+    `<button type="button" class="chip${heuteMahl === k ? ' an' : ''}" data-act="heute-mahl" data-wert="${k}" aria-pressed="${heuteMahl === k}">${l}</button>`).join('')}</div>`;
+
+  const personen = S.personen.map(p => `<li class="ekp"><span class="ptext">${p.art === 'Kind' ? 'Kind · ' + kindAlter(p.monate) : esc(p.art)}</span>
+    <button class="x" data-act="heute-person-loeschen" data-id="${p.id}" aria-label="Person entfernen">×</button></li>`).join('');
+  const personenKarte = `<div class="card"><h3>Wer isst mit?</h3>
+    ${personen ? `<ul class="liste ekl">${personen}</ul>` : '<p class="hinweis">Noch niemand eingetragen.</p>'}
+    <div class="knopfreihe">
+      <button class="ghost" data-act="heute-person" data-art="Frau">+ Frau</button>
+      <button class="ghost" data-act="heute-person" data-art="Mann">+ Mann</button>
+      <button class="ghost" data-act="heute-person" data-art="Kind">+ Kind</button>
+    </div></div>`;
+
+  let kindHinweis = '';
+  let beikost = '';
+  if (juengstes !== null) {
+    if (juengstes < 6) {
+      kindHinweis = `<p class="hinweis hinweis-box">Unter 6 Monaten gibt es noch keinen Brei. Bis dahin Muttermilch oder Pre-Nahrung. Den Beikost-Start bitte mit dem Kinderarzt besprechen.</p>`;
+    } else {
+      kindHinweis = `<p class="hinweis hinweis-box">Die Ideen sind Anregungen und ersetzen nicht den Rat vom Kinderarzt. Neue Lebensmittel nacheinander und in kleinen Mengen probieren.</p>`;
+      const ideen = EK_BEIKOST.filter(b => b.ab <= juengstes && b.mahl.includes(heuteMahl));
+      if (ideen.length) {
+        beikost = `<h3 class="abschnitt">Für das Kind (${kindAlter(juengstes)})</h3>
+          <ul class="liste">${ideen.map(b => `<li class="vorschlag"><div class="rtitel">${esc(b.titel)}</div>
+            <div class="rsub">${esc(b.zutaten)}${b.hinweis ? ' · ' + esc(b.hinweis) : ''}</div></li>`).join('')}</ul>`;
+      } else {
+        beikost = `<p class="hinweis">Für diese Mahlzeit gibt es noch keine Kinder-Idee. Wähl eine andere Mahlzeit oben.</p>`;
+      }
+    }
+  }
+
+  const vorrat = S.vorrat.map(v => `<li class="ekp"><span class="ptext">${esc(v)}</span>
+    <button class="x" data-act="heute-vorrat-loeschen" data-wert="${esc(v)}" aria-label="${esc(v)} aus dem Vorrat nehmen">×</button></li>`).join('');
+  const vorratKarte = `<div class="card"><h3>Zu Hause</h3>
+    ${vorrat ? `<ul class="liste ekl">${vorrat}</ul>` : '<p class="hinweis">Noch nichts im Vorrat. Abgehakte Einkäufe landen hier automatisch.</p>'}
+    <div class="ekadd">
+      <input id="heute-vorrat-in" type="text" placeholder="z. B. Nudeln" autocomplete="off" enterkeyhint="done">
+      <button class="ghost klein" data-act="heute-vorrat-add">Hinzufügen</button>
+    </div></div>`;
+
+  const vorschlaege = ekVorschlaege().slice(0, 8);
+  const rezepte = vorschlaege.length
+    ? `<h3 class="abschnitt">Aus deinen Rezepten</h3><ul class="liste">${vorschlaege.map(v => `<li>
+        <button data-act="rezept" data-id="${v.r.id}"><span class="rtitel">${esc(v.r.titel)}</span>
+          <span class="rsub">${S.vorrat.length ? `${v.hab.length} von ${v.n} Zutaten zu Hause` : `${v.n} Zutaten`}${v.fehlt.length && S.vorrat.length ? ' · fehlt: ' + esc(v.fehlt.slice(0, 3).join(', ')) + (v.fehlt.length > 3 ? ' …' : '') : ''}</span>
+        </button></li>`).join('')}</ul>`
+    : `<div class="leer">${gSymbol('g-topf')}<b>Noch keine passenden Rezepte</b><br>Leg Rezepte an oder trag unter „Zu Hause“ ein, was da ist.</div>`;
+
+  return `${mahl}${personenKarte}${kindHinweis}${beikost}${vorratKarte}${rezepte}`;
+}
+
+/* Rezepte für die gewählte Mahlzeit, sortiert nach dem, was zu Hause ist. */
+function ekVorschlaege() {
+  const vorrat = S.vorrat.map(v => v.toLowerCase().trim()).filter(Boolean);
+  return S.rezepte
+    .filter(r => !(r.mahl && r.mahl.length) || r.mahl.includes(heuteMahl))
+    .map(r => {
+      const zeilen = (r.zutaten || '').split('\n').map(z => z.trim()).filter(Boolean);
+      const hab = zeilen.filter(z => vorrat.some(v => z.toLowerCase().includes(v)));
+      const fehlt = zeilen.filter(z => !hab.includes(z));
+      return { r, hab, fehlt, n: zeilen.length };
+    })
+    .sort((a, b) => b.hab.length - a.hab.length || a.r.titel.localeCompare(b.r.titel, 'de'));
+}
+
+/* ---------- Ereignisse ---------- */
+function ekListe(lid) { return S.einkauf.find(l => l.id === lid); }
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act^="ek-"], [data-act^="heute-"]');
+  if (!t) return;
+  const a = t.dataset.act, lid = t.dataset.lid, pid = t.dataset.pid, id = t.dataset.id;
+  const l = ekListe(lid);
+  switch (a) {
+    case 'ek-haushalt-neu': {
+      const name = (prompt('Name des Haushalts (z. B. Wildners oder Urlaub Ostsee)') || '').trim();
+      if (!name) break;
+      S.haushalt = { name, code: ekCode(), angelegt: jetzt() };
+      speichern(); render(); toast('Haushalt angelegt.'); break;
+    }
+    case 'ek-haushalt-teilen': {
+      const text = `Haushalt „${S.haushalt.name}“ im Kochbuch · Code: ${S.haushalt.code}`;
+      if (navigator.share) { navigator.share({ title: 'Haushalt', text }).catch(() => {}); break; }
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('Code kopiert.'), () => toast(text));
+      else toast(text);
+      break;
+    }
+    case 'ek-haushalt-loeschen': {
+      if (!confirm('Haushalt auf diesem Gerät entfernen? Die Listen bleiben erhalten.')) break;
+      S.haushalt = { name: '', code: '' }; speichern(); render(); break;
+    }
+    case 'ek-liste-neu': {
+      const urlaub = t.dataset.typ === 'urlaub';
+      const name = (prompt(urlaub ? 'Name der Urlaubsliste (z. B. Ostsee Juli)' : 'Name der Liste', urlaub ? '' : 'Wocheneinkauf') || '').trim();
+      if (!name) break;
+      const neu = { id: uid(), name, typ: urlaub ? 'urlaub' : 'einkauf', punkte: [] };
+      if (urlaub) { neu.personen = 2; neu.tage = 7; }
+      S.einkauf.push(neu); speichern(); render(); break;
+    }
+    case 'ek-liste-loeschen': {
+      if (!l || !confirm(`Liste „${l.name}“ löschen?`)) break;
+      S.einkauf = S.einkauf.filter(x => x.id !== lid); speichern(); render(); break;
+    }
+    case 'ek-urlaub': {
+      if (!l) break;
+      const p = parseInt(prompt('Wie viele Personen fahren mit?', l.personen), 10);
+      if (!(p > 0 && p < 100)) break;
+      const tg = parseInt(prompt('Wie viele Tage?', l.tage), 10);
+      if (!(tg > 0 && tg < 365)) break;
+      l.personen = p; l.tage = tg; speichern(); render(); break;
+    }
+    case 'ek-add': {
+      if (!l) break;
+      const text = (document.getElementById('ek-in-' + lid)?.value || '').trim();
+      if (!text) { toast('Bitte erst etwas eintragen.'); break; }
+      const punkt = { id: uid(), text, an: false };
+      if (ekIstUrlaub(l)) {
+        const m = parseFloat((document.getElementById('ek-menge-' + lid)?.value || '').replace(',', '.'));
+        if (m > 0) punkt.menge = m;
+      }
+      l.punkte.push(punkt); speichern(); render();
+      document.getElementById('ek-in-' + lid)?.focus();
+      break;
+    }
+    case 'ek-check': {
+      const p = l && l.punkte.find(x => x.id === pid); if (!p) break;
+      p.an = !p.an;
+      if (p.an) vorratAdd(p.text);
+      speichern(); render(); break;
+    }
+    case 'ek-menge': {
+      const p = l && l.punkte.find(x => x.id === pid); if (!p) break;
+      const m = parseFloat((prompt(`Menge je Person und Tag für „${p.text}“ (leer = keine Rechnung)`, p.menge || '') || '').replace(',', '.'));
+      if (m > 0) p.menge = m; else delete p.menge;
+      speichern(); render(); break;
+    }
+    case 'ek-punkt-loeschen': {
+      if (!l) break;
+      l.punkte = l.punkte.filter(x => x.id !== pid); speichern(); render(); break;
+    }
+    case 'ek-leeren': {
+      if (!l) break;
+      l.punkte = l.punkte.filter(x => !x.an); speichern(); render(); break;
+    }
+    case 'heute-mahl': heuteMahl = t.dataset.wert; render(); break;
+    case 'heute-person': {
+      const art = t.dataset.art;
+      if (art === 'Kind') {
+        const m = parseInt(prompt('Wie alt ist das Kind? Alter in Monaten (z. B. 10)'), 10);
+        if (!(m >= 0 && m <= 216)) { toast('Bitte das Alter in Monaten angeben (0 bis 216).'); break; }
+        S.personen.push({ id: uid(), art, monate: m });
+      } else {
+        S.personen.push({ id: uid(), art });
+      }
+      speichern(); render(); break;
+    }
+    case 'heute-person-loeschen': {
+      S.personen = S.personen.filter(x => x.id !== id); speichern(); render(); break;
+    }
+    case 'heute-vorrat-add': {
+      const el = document.getElementById('heute-vorrat-in');
+      const n = (el?.value || '').trim();
+      if (!n) break;
+      vorratAdd(n); speichern(); render(); break;
+    }
+    case 'heute-vorrat-loeschen': {
+      const w = t.dataset.wert;
+      S.vorrat = S.vorrat.filter(v => v !== w); speichern(); render(); break;
+    }
+  }
+});
+
+/* Enter in den Eingabefeldern: wie „Hinzufügen“ */
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing) return;
+  if (e.target.matches && e.target.matches('[data-ek-add]')) {
+    e.preventDefault();
+    document.querySelector(`[data-act="ek-add"][data-lid="${e.target.dataset.lid}"]`)?.click();
+  } else if (e.target.id === 'heute-vorrat-in') {
+    e.preventDefault();
+    document.querySelector('[data-act="heute-vorrat-add"]')?.click();
+  }
+});

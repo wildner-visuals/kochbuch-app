@@ -1,6 +1,6 @@
 # Status: Kochbuch-App
 
-Stand: 09.12.2026 (Version 2: Reiter Ideen)
+Stand: 11.12.2026 (Version 3: Einkauf, Haushalt, Heute; SW v6)
 
 ## Version 1 (live)
 - Geräte als Reiter: Airfryer, Pfanne, Topf, Backofen, Milchmaschine, Dörrautomat, Mixer. Geräte anlegen, umbenennen, löschen.
@@ -32,3 +32,15 @@ Stand: 09.12.2026 (Version 2: Reiter Ideen)
 ## Änderung 10.12.2026 (Kopfbild, SW v5)
 - Kopfbild neu gezeichnet (Topf und Schriftzug getrennt), Abstand zu den Kacheln ergänzt.
 - Nicht auf dem Handy geprüft (Vorschau im Browser zeigte keine Seite). Bitte kurz ansehen.
+
+## Änderung 11.12.2026 (Version 3, SW v6, neue Datei `einkauf.js`)
+- Reiter Einkauf: Einkaufsliste zum Abhaken; abgehakte Sachen landen im Vorrat „Zu Hause“. Urlaubsliste mit Personen und Tagen, Menge je Person und Tag, Rechnung „gesamt“.
+- Haushalt: Name und Code (z. B. ABCD-EFGH) anlegen, Code teilen. Nur auf diesem Gerät gespeichert, über die bestehende Cloud-Zeile synchronisiert (gleiche Anmeldung).
+- Reiter Heute („Was essen wir heute?“): Mahlzeit (Frühstück, Mittag, Abendbrot), Personen (Frau, Mann, Kind mit Alter in Monaten), Rezeptvorschläge nach Vorrat. Rezepte haben optional eine Mahlzeit.
+- Kinder: unter 6 Monaten kein Brei (Hinweis zum Kinderarzt), ab 6 Monaten kuratierte Beikost-Ideen nach Alter, mit Hinweis auf den Kinderarzt. Keine medizinische Beratung.
+- Tab-Leiste: sechs Reiter. „Einfügen“ liegt jetzt unter Rezepte („Screenshots übertragen“).
+
+## Offen (bewusst nicht umgesetzt)
+- Gäste ohne Anmeldung (Urlaub an andere Leute schicken): braucht Supabase-Tabellen mit Code-Zugriff und eine Gastansicht. Das liegt außerhalb dieses Ordners (gemeinsames Supabase „Privat“) und braucht eine Freigabe von Julius. Bis dahin funktioniert der Haushalt nur auf den Geräten mit Anmeldung.
+- Die Heute-Vorschläge kommen nur aus den eigenen Rezepten und der Beikost-Liste, keine Internet-Rezepte.
+- Nicht auf dem Handy geprüft.
