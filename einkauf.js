@@ -8,20 +8,11 @@ let heuteMahl = 'mittag';
 function ekErgaenzen(d) {
   d.einkauf = Array.isArray(d.einkauf) ? d.einkauf : [];
   d.vorrat = Array.isArray(d.vorrat) ? d.vorrat : [];
-  d.haushalte = Array.isArray(d.haushalte) ? d.haushalte : [];
-  if (!d.haushalte.length && d.haushalt && d.haushalt.code) d.haushalte.push({ id: 'h-' + d.haushalt.code, name: d.haushalt.name, code: d.haushalt.code });
-  if (!d.haushalte.some(h => h.id === d.aktivHaushalt)) d.aktivHaushalt = d.haushalte[0] ? d.haushalte[0].id : null;
   d.plan = d.plan || null;
   d.personen = Array.isArray(d.personen) ? d.personen : [];
   return d;
 }
 
-const EK_ZEICHEN = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   /* ohne 0, O, 1, I */
-function ekCode() {
-  const z = new Uint32Array(8); crypto.getRandomValues(z);
-  const s = [...z].map(n => EK_ZEICHEN[n % EK_ZEICHEN.length]).join('');
-  return s.slice(0, 4) + '-' + s.slice(4);
-}
 const zahl = x => (Math.round(x * 100) / 100).toLocaleString('de-DE');
 const kindAlter = m => m < 12 ? m + ' Monate' : Math.floor(m / 12) + ' Jahre' + (m % 12 ? ' und ' + (m % 12) + ' Monate' : '');
 const ekIstUrlaub = l => l.typ === 'urlaub';
@@ -38,31 +29,25 @@ function einkaufTab() {
   return { titel: 'Einkauf', html: ekHaushalt() + ekListenHtml() };
 }
 
-const ekAktiv = () => S.haushalte.find(h => h.id === S.aktivHaushalt) || null;
-
 function ekHaushalt() {
-  const aktiv = ekAktiv();
-  if (!S.haushalte.length) {
-    return `<div class="card"><h3>Gruppe</h3><p class="hinweis">Noch keine Gruppe. Leg unter Mehr eine an, z. B. „Wir zwei“, „Familie“ oder „Urlaub Ostsee“.</p></div>`;
-  }
-  const wahl = `<div class="chips">${S.haushalte.map(h => `<button type="button" class="chip${h.id === S.aktivHaushalt ? ' an' : ''}" data-act="ek-gruppe-wahl" data-id="${h.id}" aria-pressed="${h.id === S.aktivHaushalt}">${esc(h.name)}</button>`).join('')}</div>`;
-  return `<div class="card"><h3>Gruppe</h3>${wahl}${aktiv ? `<p class="hinweis">Code ${esc(aktiv.code)}</p>` : ''}</div>`;
+  const g = Cloud.aktiv();
+  return g ? `<div class="card"><h3>${esc(g.name)}</h3><p class="hinweis">Gruppencode ${esc(g.code)} · Listen und Pläne gehören zu dieser Gruppe.</p></div>` : '';
 }
 
 function gruppenKarte() {
-  const zeilen = S.haushalte.map(h => `<li class="ekp"><button class="ekcheck${h.id === S.aktivHaushalt ? ' an' : ''}" data-act="gruppe-aktiv" data-id="${h.id}" aria-pressed="${h.id === S.aktivHaushalt}">
-      <span class="box" aria-hidden="true">${h.id === S.aktivHaushalt ? '✓' : ''}</span><span class="ptext">${esc(h.name)}</span><span class="pmenge">Code ${esc(h.code)}</span></button>
-      <button class="x" data-act="gruppe-teilen" data-id="${h.id}" aria-label="Code teilen">⇪</button>
-      <button class="x" data-act="gruppe-loeschen" data-id="${h.id}" aria-label="Gruppe löschen">×</button></li>`).join('');
+  const aktivId = (Cloud.aktiv() || {}).id;
+  const zeilen = Cloud.gruppen().map(g => `<li class="ekp"><button class="ekcheck${g.id === aktivId ? ' an' : ''}" data-act="gruppe-aktiv" data-id="${g.id}" aria-pressed="${g.id === aktivId}">
+      <span class="box" aria-hidden="true">${g.id === aktivId ? '✓' : ''}</span><span class="ptext">${esc(g.name)}</span><span class="pmenge">Code ${esc(g.code)}</span></button>
+      <button class="x" data-act="gruppe-teilen" data-id="${g.id}" aria-label="Code teilen">⇪</button>
+      <button class="x" data-act="gruppe-verlassen" data-id="${g.id}" aria-label="Gruppe auf diesem Gerät verlassen">×</button></li>`).join('');
   return `<div class="card"><h3>Gruppen</h3>
-    <p class="hinweis">Eine Gruppe ist z. B. „Wir zwei“, „Familie“ oder „Urlaub Ostsee“. Listen und Pläne gehören zur gewählten Gruppe. Gruppen, Listen und Pläne gleichen sich über die gemeinsame Cloud-Zeile eures Kontos (Tinkerbell/Pan) ab.</p>
-    ${zeilen ? `<ul class="liste ekl">${zeilen}</ul>` : '<p class="hinweis">Noch keine Gruppe.</p>'}
-    <div class="knopfreihe"><button class="ghost" data-act="gruppe-neu">+ Gruppe erstellen</button></div>
-    <p class="hinweis">Beitreten mit Code über andere Konten folgt, sobald der Server-Schritt freigegeben ist.</p></div>`;
+    <p class="hinweis">Ihr landet immer in der Gruppe, die gerade aktiv ist. Für Urlaube legst du eine neue Gruppe an. Die Gruppe bleibt in der Cloud; mit dem Code kommt ihr auf jedem Gerät wieder hinein.</p>
+    ${zeilen ? `<ul class="liste ekl">${zeilen}</ul>` : ''}
+    <div class="knopfreihe"><button class="ghost" data-act="gruppe-neu">+ Neue Gruppe</button><button class="ghost" data-act="gruppe-beitreten">Gruppe beitreten</button></div></div>`;
 }
 
 function ekListenHtml() {
-  const listen = S.einkauf.filter(l => !l.haushaltId || l.haushaltId === S.aktivHaushalt).map(l => {
+  const listen = S.einkauf.map(l => {
     const urlaub = ekIstUrlaub(l);
     const kopf = urlaub ? `Urlaub · ${l.personen} Personen · ${l.tage} Tage` : `${l.punkte.length} ${l.punkte.length === 1 ? 'Eintrag' : 'Einträge'}`;
     const zeilen = l.punkte.map(p => {
@@ -198,6 +183,24 @@ function ekVorschlaege() {
     .sort((a, b) => b.hab.length - a.hab.length || a.r.titel.localeCompare(b.r.titel, 'de'));
 }
 
+/* ---------- Gruppen (Dialoge; die Cloud-Arbeit macht cloud.js) ---------- */
+async function gruppeWechsel(id) {
+  if ((Cloud.aktiv() || {}).id === id) return;
+  try { await Cloud.wechseln(id); }
+  catch (e) { toast('Gruppe wechseln braucht Verbindung. Bitte kurz online gehen.'); }
+}
+function gruppeNeuDialog() {
+  const name = (prompt('Name der Gruppe (z. B. Urlaub Ostsee, Familie)') || '').trim();
+  if (!name) return;
+  const mit = confirm('Rezepte und Geräte von hier übernehmen?\n\nOK = ja (Einkauf und Plan starten leer)\nAbbrechen = ganz leer starten');
+  Cloud.neuInApp(name, mit ? 'rezepte' : 'leer').catch(() => toast('Neue Gruppe braucht Verbindung.'));
+}
+function gruppeBeitretenDialog() {
+  const code = (prompt('Gruppencode (z. B. ABCD-EFGH)') || '').trim();
+  if (!code) return;
+  Cloud.beitretenInApp(code).catch(e => toast(e.message === 'code' ? 'Der Gruppencode stimmt nicht.' : 'Beitreten braucht Verbindung.'));
+}
+
 /* ---------- Ereignisse ---------- */
 function ekListe(lid) { return S.einkauf.find(l => l.id === lid); }
 
@@ -207,34 +210,24 @@ document.addEventListener('click', e => {
   const a = t.dataset.act, lid = t.dataset.lid, pid = t.dataset.pid, id = t.dataset.id;
   const l = ekListe(lid);
   switch (a) {
-    case 'ek-gruppe-wahl': S.aktivHaushalt = id; speichern(); render(); break;
-    case 'gruppe-neu': {
-      const name = (prompt('Name der Gruppe (z. B. Wir zwei, Familie, Urlaub Ostsee)') || '').trim();
-      if (!name) break;
-      const g = { id: uid(), name, code: ekCode(), angelegt: jetzt() };
-      S.haushalte.push(g); S.aktivHaushalt = g.id; speichern(); render(); toast('Gruppe angelegt.'); break;
-    }
-    case 'gruppe-aktiv': S.aktivHaushalt = id; speichern(); render(); break;
+    case 'gruppe-aktiv': gruppeWechsel(id); break;
+    case 'gruppe-neu': gruppeNeuDialog(); break;
+    case 'gruppe-beitreten': gruppeBeitretenDialog(); break;
     case 'gruppe-teilen': {
-      const g = S.haushalte.find(h => h.id === id); if (!g) break;
+      const g = Cloud.gruppen().find(x => x.id === id); if (!g) break;
       const text = `Gruppe „${g.name}“ im Kochbuch · Code: ${g.code}`;
       if (navigator.share) { navigator.share({ title: 'Gruppe', text }).catch(() => {}); break; }
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('Code kopiert.'), () => toast(text));
       else toast(text);
       break;
     }
-    case 'gruppe-loeschen': {
-      const g = S.haushalte.find(h => h.id === id); if (!g) break;
-      if (!confirm(`Gruppe „${g.name}“ löschen? Ihre Listen werden mit entfernt.`)) break;
-      S.haushalte = S.haushalte.filter(h => h.id !== id);
-      S.einkauf = S.einkauf.filter(l => l.haushaltId !== id);
-      if (S.aktivHaushalt === id) S.aktivHaushalt = S.haushalte[0] ? S.haushalte[0].id : null;
-      if (S.plan && S.plan.gruppe === id) S.plan = null;
-      speichern(); render(); break;
+    case 'gruppe-verlassen': {
+      const g = Cloud.gruppen().find(x => x.id === id); if (!g) break;
+      if (!confirm(`Gruppe „${g.name}“ auf diesem Gerät verlassen? Sie bleibt in der Cloud. Mit dem Code ${g.code} kommst du wieder hinein.`)) break;
+      Cloud.verlassen(id); break;
     }
     case 'heute-kochen': {
-      if (!S.aktivHaushalt) { toast('Erst eine Gruppe anlegen, unter Mehr.'); break; }
-      S.plan = { datum: heuteYmd(), mahl: heuteMahl, rid: id, gruppe: S.aktivHaushalt, von: autorName(), at: jetzt() };
+      S.plan = { datum: heuteYmd(), mahl: heuteMahl, rid: id, von: autorName(), at: jetzt() };
       speichern(); render(); toast('Für heute eingeplant.'); break;
     }
     case 'heute-plan-loeschen': S.plan = null; speichern(); render(); break;
@@ -242,8 +235,7 @@ document.addEventListener('click', e => {
       const urlaub = t.dataset.typ === 'urlaub';
       const name = (prompt(urlaub ? 'Name der Urlaubsliste (z. B. Ostsee Juli)' : 'Name der Liste', urlaub ? '' : 'Wocheneinkauf') || '').trim();
       if (!name) break;
-      if (!S.aktivHaushalt) { toast('Erst eine Gruppe anlegen, unter Mehr.'); break; }
-      const neu = { id: uid(), name, typ: urlaub ? 'urlaub' : 'einkauf', punkte: [], haushaltId: S.aktivHaushalt };
+      const neu = { id: uid(), name, typ: urlaub ? 'urlaub' : 'einkauf', punkte: [] };
       if (urlaub) { neu.personen = 2; neu.tage = 7; }
       S.einkauf.push(neu); speichern(); render(); break;
     }

@@ -1,16 +1,15 @@
 'use strict';
-/* Cloud-Login und Sync (Supabase). Identische Datei in Haus-Cockpit und Finanzrechner.
-   Die App-Skripte werden erst nach erfolgreichem Login geladen (data-then). Kein CDN, nur fetch.
-   Der Anon-Key ist öffentlich vorgesehen; geschützt wird durch Login + Row Level Security. */
+/* Kochbuch: Gruppen mit Gruppencode statt Konten (Supabase, Funktionen kb_*).
+   Der Gruppencode ist das Geheimnis einer Gruppe; die Gruppen liegen auf diesem Gerät in „kochbuch.gruppen“.
+   Die App-Skripte werden erst nach der Gruppenwahl geladen (data-then). Kein CDN, nur fetch.
+   Der Anon-Key ist öffentlich vorgesehen; geprüft wird in der Datenbank über den Gruppencode. */
 (function () {
   const SB = 'https://xgutbeabqmyvmvlgqlwu.supabase.co';
   const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhndXRiZWFicW15dm12bGdxbHd1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0NTU4NzQsImV4cCI6MjExMTAzMTg3NH0.7xUAuYSlz3t0sr4G76weo1ACmIJxr2Y1sZAoR5Ya9-E';
-  const DOMAIN = '@haushalt.local';
-  const USERS = [['tinkerbell', 'Tinkerbell'], ['pan', 'Pan']];
   const me = document.currentScript;
-  const APP = me.dataset.app, KEY = me.dataset.key;
+  const KEY = me.dataset.key;
   const NEXT = (me.dataset.then || '').split(',').filter(Boolean);
-  const SK = 'sb-session-' + APP, MK = KEY + '.sync', BK = KEY + '.vor-sync';
+  const GK = 'kochbuch.gruppen', AK = 'kochbuch.aktiv', NK = 'kochbuch.name', MK = KEY + '.sync';
 
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -18,57 +17,41 @@
   const getJSON = k => { try { return JSON.parse(lsGet(k)); } catch (e) { return null; } };
   const meta = () => getJSON(MK) || { at: null, dirty: false };
   const setMeta = m => lsSet(MK, JSON.stringify(m));
-  const isEmpty = d => !d || typeof d !== 'object' || !Object.keys(d).length;
+  const gruppen = () => getJSON(GK) || [];
+  const setGruppen = g => lsSet(GK, JSON.stringify(g));
+  const aktiv = () => { const id = lsGet(AK); return gruppen().find(g => g.id === id) || null; };
+  const setAktiv = id => lsSet(AK, id || '');
+  const name = () => lsGet(NK) || '';
+  const fmtCode = c => { const s = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return s.length === 8 ? s.slice(0, 4) + '-' + s.slice(4) : s; };
 
   /* ---------- Netzwerk ---------- */
-  async function http(path, { method = 'GET', body, token, headers = {} } = {}) {
-    const r = await fetch(SB + path, {
-      method, body: body ? JSON.stringify(body) : undefined,
-      headers: { apikey: ANON, Authorization: 'Bearer ' + (token || ANON), 'Content-Type': 'application/json', ...headers }
+  async function rpc(fn, body) {
+    const r = await fetch(SB + '/rest/v1/rpc/' + fn, {
+      method: 'POST', body: JSON.stringify(body),
+      headers: { apikey: ANON, Authorization: 'Bearer ' + ANON, 'Content-Type': 'application/json' }
     });
     let j = null; try { j = await r.json(); } catch (e) { /* leer */ }
-    return { ok: r.ok, status: r.status, json: j };
+    if (!r.ok) throw new Error('http ' + r.status);
+    return j || {};
   }
-  function storeSession(j) {
-    const s = { access: j.access_token, refresh: j.refresh_token, exp: Math.floor(Date.now() / 1000) + (j.expires_in || 3600), email: (j.user && j.user.email) || '' };
-    lsSet(SK, JSON.stringify(s)); return s;
-  }
-  async function signIn(name, password) {
-    const r = await http('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: name + DOMAIN, password } });
-    if (!r.ok) throw new Error(r.status === 400 ? 'Name oder Passwort stimmt nicht.' : 'Anmeldung fehlgeschlagen (' + r.status + ').');
-    return storeSession(r.json);
-  }
-  /* liefert Token, null (nicht angemeldet) oder wirft bei fehlendem Netz */
-  async function token() {
-    const s = getJSON(SK);
-    if (!s || !s.access) return null;
-    if (s.exp - 60 > Date.now() / 1000) return s.access;
-    const r = await http('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refresh } });
-    if (r.ok) return storeSession(r.json).access;
-    if (r.status === 400 || r.status === 401) { lsDel(SK); return null; }
-    throw new Error('offline');
-  }
-  async function pull(tk) {
-    const r = await http('/rest/v1/app_state?app=eq.' + APP + '&select=data,updated_at', { token: tk });
-    if (!r.ok) throw new Error('pull ' + r.status);
-    return r.json[0] || null;
-  }
+  const FEHLER = { code: 'Der Gruppencode stimmt nicht.', name: 'Der Gruppenname braucht 1 bis 40 Zeichen.' };
+  const fehlerText = e => FEHLER[e.message] || (e.message === 'Failed to fetch' ? 'Keine Verbindung. Zum Erstellen oder Beitreten braucht es Internet.' : 'Das hat nicht geklappt (' + e.message + ').');
+
+  /* ---------- Sync ---------- */
   async function pushNow() {
+    const g = aktiv(); if (!g) return;
     const raw = lsGet(KEY); if (!raw) return;
     let data; try { data = JSON.parse(raw); } catch (e) { return; }
-    const tk = await token(); if (!tk) return;
-    const s = getJSON(SK);
-    const r = await http('/rest/v1/app_state?on_conflict=app', {
-      method: 'POST', token: tk, headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
-      body: { app: APP, data, updated_at: new Date().toISOString(), updated_by: s && s.email }
-    });
-    if (!r.ok) throw new Error('push ' + r.status);
+    const r = await rpc('kb_push', { p_id: g.id, p_code: g.code, p_data: data });
+    if (r.error) throw new Error(r.error);
     /* Wurde zwischenzeitlich erneut lokal gespeichert, bleibt dirty bestehen. */
-    if (lsGet(KEY) === raw) setMeta({ at: r.json[0].updated_at, dirty: false });
-    else setMeta({ at: r.json[0].updated_at, dirty: true });
+    if (lsGet(KEY) === raw) setMeta({ at: r.updated_at, dirty: false });
+    else setMeta({ at: r.updated_at, dirty: true });
   }
-
-  /* ---------- Sync-Steuerung (von der App über Cloud.queuePush() aufgerufen) ---------- */
+  /* Vor jedem Gruppenwechsel: offene Änderungen müssen oben sein. */
+  async function sichern() {
+    if (meta().dirty) await pushNow();
+  }
   let timer = null, busy = false;
   function queuePush() {
     setMeta({ ...meta(), dirty: true });
@@ -78,73 +61,138 @@
     if (busy) { timer = setTimeout(flush, 800); return; }
     if (!meta().dirty) return;
     busy = true;
-    try { await pushNow(); } catch (e) { /* offline: bleibt dirty, nächster Versuch bei online/sichtbar */ }
+    try { await pushNow(); } catch (e) { /* offline: bleibt dirty, nächster Versuch */ }
     busy = false;
     if (meta().dirty && navigator.onLine) { clearTimeout(timer); timer = setTimeout(flush, 5000); }
   }
-  async function refreshFromCloud() {
-    if (busy || meta().dirty) { flush(); return; }
-    try {
-      const tk = await token(); if (!tk) return;
-      const row = await pull(tk);
-      if (row && !isEmpty(row.data) && row.updated_at !== meta().at) {
-        lsSet(MK, JSON.stringify({ at: row.updated_at, dirty: false }));
-        lsSet(KEY, JSON.stringify(row.data));
-        location.reload();
-      }
-    } catch (e) { /* offline */ }
+  /* Holt den Stand der aktiven Gruppe, wenn er in der Cloud neuer ist und hier nichts offen ist. */
+  async function abgleich(neuladen) {
+    const g = aktiv(); if (!g) return;
+    if (meta().dirty) await pushNow();
+    const r = await rpc('kb_pull', { p_id: g.id, p_code: g.code });
+    if (r.error) throw new Error(r.error);
+    if (meta().dirty || r.updated_at === meta().at) return;
+    lsSet(KEY, JSON.stringify(r.data || {}));
+    setMeta({ at: r.updated_at, dirty: false });
+    if (neuladen) location.reload();
   }
-  function logout() { lsDel(SK); location.reload(); }
 
-  /* ---------- Erstabgleich nach Login ---------- */
-  async function initialSync(tk) {
-    const row = await pull(tk);
-    const local = lsGet(KEY), m = meta();
-    const remoteHas = row && !isEmpty(row.data);
-    if (!remoteHas) {
-      if (local) { setMeta({ at: null, dirty: true }); await pushNow(); sessionStorage.setItem('cloud-msg', 'Lokale Daten in die Cloud übernommen'); }
-      return;
+  /* ---------- Gruppen (gemeinsam für Start-Maske und Mehr) ---------- */
+  async function gruppeNeu(nm, gname, data) {
+    const g = await rpc('kb_create', { p_name: gname, p_data: data });
+    if (g.error) throw new Error(g.error);
+    setGruppen([...gruppen(), { id: g.id, name: g.name, code: g.code }]);
+    setAktiv(g.id); lsSet(NK, nm);
+    lsSet(KEY, JSON.stringify(data));
+    setMeta({ at: null, dirty: true });   /* beim nächsten Abgleich bestätigt die Cloud den Stand */
+    return g;
+  }
+  async function gruppeBeitreten(nm, code) {
+    const c = fmtCode(code);
+    const g = await rpc('kb_join', { p_code: c });
+    if (g.error) throw new Error(g.error);
+    if (lsGet(KEY)) lsSet(KEY + '.vor-gruppe', lsGet(KEY));   /* Sicherung des bisherigen Standes auf diesem Gerät */
+    setGruppen([...gruppen().filter(x => x.id !== g.id), { id: g.id, name: g.name, code: c }]);
+    setAktiv(g.id); lsSet(NK, nm);
+    lsSet(KEY, JSON.stringify(g.data || {}));
+    setMeta({ at: g.updated_at, dirty: false });
+    return g;
+  }
+  async function wechseln(id) {
+    await sichern();
+    const g = gruppen().find(x => x.id === id); if (!g) return;
+    const r = await rpc('kb_pull', { p_id: g.id, p_code: g.code });
+    if (r.error) throw new Error(r.error);
+    setAktiv(id);
+    lsSet(KEY, JSON.stringify(r.data || {}));
+    setMeta({ at: r.updated_at, dirty: false });
+    location.reload();
+  }
+  /* modus: 'rezepte' = Rezepte und Geräte dieses Stands übernehmen, Einkauf leer; 'leer' = ganz neu. */
+  async function neuInApp(gname, modus) {
+    await sichern();
+    let data = {};
+    if (modus === 'rezepte') {
+      const d = getJSON(KEY) || {};
+      data = { geraete: d.geraete || [], rezepte: d.rezepte || [], einstellungen: d.einstellungen || { schrift: 'hand' }, importe: [], einkauf: [], vorrat: [], personen: [], plan: null };
     }
-    const takeRemote = () => {
-      if (local) lsSet(BK, local);               /* Sicherheitskopie des überschriebenen Stands */
-      lsSet(KEY, JSON.stringify(row.data)); setMeta({ at: row.updated_at, dirty: false });
-    };
-    if (!local) { takeRemote(); return; }
-    if (m.at === row.updated_at) { if (m.dirty) await pushNow(); return; }   /* Cloud unverändert */
-    let same = false; try { same = JSON.stringify(JSON.parse(local)) === JSON.stringify(row.data); } catch (e) { /* ungleich */ }
-    if (same) { setMeta({ at: row.updated_at, dirty: false }); return; }
-    if (!m.at || m.dirty) {
-      /* Gerät war noch nie synchron oder hat ungesicherte Änderungen, und die Cloud hat Neueres. */
-      const useCloud = confirm('Auf diesem Gerät und in der Cloud gibt es unterschiedliche Daten.\n\nOK = Stand aus der Cloud übernehmen (der lokale Stand wird als Sicherheitskopie behalten)\nAbbrechen = Daten dieses Geräts in die Cloud hochladen');
-      if (useCloud) takeRemote(); else { setMeta({ at: row.updated_at, dirty: true }); await pushNow(); }
-    } else takeRemote();   /* Gerät war synchron, Cloud ist neuer */
+    await gruppeNeu(name(), gname, data);
+    location.reload();
+  }
+  async function beitretenInApp(gcode, nm) {
+    await sichern();
+    await gruppeBeitreten(nm || name(), gcode);
+    location.reload();
+  }
+  /* Nur auf diesem Gerät: die Gruppe bleibt in der Cloud und ist mit ihrem Code wieder erreichbar. */
+  async function verlassen(id) {
+    try { await sichern(); } catch (e) { /* offline: Änderungen bleiben in der Cloud-Warteschlange nicht erhalten */ }
+    const rest = gruppen().filter(x => x.id !== id);
+    setGruppen(rest);
+    if (lsGet(AK) === id) { setAktiv(rest[0] ? rest[0].id : ''); setMeta({ at: null, dirty: false }); }
+    location.reload();
   }
 
-  /* ---------- Login-Oberfläche ---------- */
-  function loginScreen(error) {
+  /* ---------- Start-Maske ---------- */
+  const CSS = '#cl{position:fixed;inset:0;z-index:99999;display:flex;align-items:flex-start;justify-content:center;padding:24px;overflow:auto;background:#f6efe9;color:#2a1d16;font:16px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}' +
+    '@media(prefers-color-scheme:dark){#cl{background:#2a1d16;color:#f3e9e2}#cl form{background-color:#3a2a20!important}#cl input{background:#2a1d16!important;color:#f3e9e2!important;border-color:#5a4538!important}#cl .seg button{background:#2a1d16!important;color:#f3e9e2!important}#cl .seg .an{background:#b5562b!important;color:#fff!important}}' +
+    '#cl form{width:100%;max-width:360px;margin-top:8vh;background:#fff url(kopf.svg) center top/100% 140px no-repeat;border-radius:20px;overflow:hidden;padding:160px 24px 24px;box-shadow:0 4px 24px rgba(0,0,0,.12)}' +
+    '#cl h1{font-size:22px;margin:0 0 4px}#cl .sub{margin:0 0 14px;color:#7a6255;font-size:14px}' +
+    '#cl label{display:block;font-size:13px;margin:12px 0 4px;color:#7a6255}#cl input{box-sizing:border-box;width:100%;font:inherit;padding:12px;border:1px solid #e0cfc4;border-radius:12px;background:#fff;color:inherit}' +
+    '#cl .seg{display:flex;gap:8px}#cl .seg button{flex:1;margin:0;padding:10px;border:1px solid #e0cfc4;border-radius:12px;background:#fff;color:inherit;font:inherit;font-size:14px}#cl .seg .an{background:#b5562b;color:#fff;border-color:#b5562b}' +
+    '#cl .go{width:100%;margin-top:18px;padding:13px;border:0;border-radius:12px;font:inherit;font-weight:600;background:#b5562b;color:#fff}#cl .go:disabled{opacity:.6}' +
+    '#cl .err{color:#c0392b;font-size:14px;margin:12px 0 0;min-height:1em}#cl .code{font:700 28px ui-monospace,Menlo,monospace;letter-spacing:.08em;text-align:center;padding:14px;border:2px dashed #b5562b;border-radius:14px;margin:12px 0;user-select:all}' +
+    '#cl [hidden]{display:none}';
+
+  function gate() {
     return new Promise(resolve => {
-      const css = document.createElement('style');
-      css.textContent = '#cl{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px;background:#f4f6f8;color:#16202a;font:16px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}' +
-        '@media(prefers-color-scheme:dark){#cl{background:#14181c;color:#eaeff3}#cl form{background-color:#1d2329!important}#cl select,#cl input{background:#14181c!important;color:#eaeff3!important;border-color:#2b333b!important}}' +
-        '#cl form{width:100%;max-width:340px;background:#fff url(kopf.svg) center top/100% 140px no-repeat;border-radius:20px;overflow:hidden;padding:160px 24px 24px;box-shadow:0 4px 24px rgba(0,0,0,.12)}#cl h1{font-size:22px;margin:0 0 4px}#cl p{margin:0 0 16px;color:#6a7885;font-size:14px}' +
-        '#cl label{display:block;font-size:13px;margin:12px 0 4px;color:#6a7885}#cl select,#cl input{box-sizing:border-box;width:100%;font:inherit;padding:12px;border:1px solid #d5dce2;border-radius:12px;background:#fff;color:inherit}' +
-        '#cl button{width:100%;margin-top:18px;padding:13px;border:0;border-radius:12px;font:inherit;font-weight:600;background:#23415e;color:#fff}#cl button:disabled{opacity:.6}#cl .err{color:#e5484d;font-size:14px;margin:12px 0 0;min-height:1em}';
-      document.head.appendChild(css);
+      const css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css);
       const box = document.createElement('div'); box.id = 'cl';
-      const opts = USERS.map(([v, l]) => '<option value="' + v + '">' + l + '</option>').join('');
-      box.innerHTML = '<form autocomplete="on"><h1></h1><p>Bitte anmelden</p><label for="cln">Name</label><select id="cln" name="username" autocomplete="username">' + opts +
-        '</select><label for="clp">Passwort</label><input id="clp" type="password" name="password" autocomplete="current-password" required><div class="err" role="alert"></div><button type="submit">Anmelden</button></form>';
-      box.querySelector('h1').textContent = document.title || 'Anmeldung';
-      document.body.appendChild(box);
-      const sel = box.querySelector('select'), pw = box.querySelector('input'), err = box.querySelector('.err'), btn = box.querySelector('button');
-      const last = lsGet('sb-last-user'); if (last) sel.value = last;
-      err.textContent = error || '';
-      box.querySelector('form').addEventListener('submit', async ev => {
+      const form = document.createElement('form'); form.autocomplete = 'off';
+      form.innerHTML = '<h1></h1><p class="sub">Erstellt eine Gruppe oder tretet einer Gruppe bei. Danach landet ihr auf diesem Gerät immer in dieser Gruppe.</p>' +
+        '<div class="seg"><button type="button" data-m="neu" class="an">Neue Gruppe</button><button type="button" data-m="join">Beitreten</button></div>' +
+        '<label for="cln">Dein Name</label><input id="cln" maxlength="20" autocomplete="given-name" required>' +
+        '<div data-feld="neu"><label for="cgn">Name der Gruppe</label><input id="cgn" maxlength="40" placeholder="z. B. Wir zwei"></div>' +
+        '<div data-feld="join" hidden><label for="ccd">Gruppencode</label><input id="ccd" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCD-EFGH"></div>' +
+        '<div class="err" role="alert"></div><button type="submit" class="go">Gruppe erstellen</button>';
+      form.querySelector('h1').textContent = document.title || 'Kochbuch';
+      box.append(form); document.body.append(box);
+      const cln = form.querySelector('#cln'), cgn = form.querySelector('#cgn'), ccd = form.querySelector('#ccd');
+      const err = form.querySelector('.err'), btn = form.querySelector('.go');
+      let m = 'neu';
+      const zeige = mode => {
+        m = mode; err.textContent = '';
+        form.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('an', b.dataset.m === mode));
+        form.querySelector('[data-feld="neu"]').hidden = mode !== 'neu';
+        form.querySelector('[data-feld="join"]').hidden = mode !== 'join';
+        btn.textContent = mode === 'neu' ? 'Gruppe erstellen' : 'Beitreten';
+      };
+      form.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => zeige(b.dataset.m)));
+      form.addEventListener('submit', async ev => {
         ev.preventDefault(); err.textContent = ''; btn.disabled = true;
-        try { await signIn(sel.value, pw.value); lsSet('sb-last-user', sel.value); box.remove(); css.remove(); resolve(); }
-        catch (e) { err.textContent = e.message === 'Failed to fetch' ? 'Keine Verbindung. Zum ersten Anmelden wird Internet gebraucht.' : e.message; btn.disabled = false; pw.select(); }
+        const nm = cln.value.trim();
+        try {
+          if (!nm) throw new Error('name');
+          if (m === 'neu') {
+            const d = getJSON(KEY) || {};
+            const g = await gruppeNeu(nm, cgn.value.trim() || 'Unsere Gruppe', d);
+            /* Der Code wird nur hier gezeigt: einmal notieren oder teilen. */
+            form.innerHTML = '<h1></h1><p class="sub">Gruppe angelegt. Dieser Code führt auf jedem Gerät wieder in diese Gruppe:</p><div class="code"></div>' +
+              '<p class="sub">Bitte notieren oder teilen. Er wird nicht noch einmal angezeigt.</p><button type="button" class="go">Weiter</button>';
+            form.querySelector('h1').textContent = g.name;
+            form.querySelector('.code').textContent = g.code;
+            form.querySelector('.go').addEventListener('click', () => { box.remove(); css.remove(); resolve(); });
+            return;
+          }
+          await gruppeBeitreten(nm, ccd.value);
+          box.remove(); css.remove(); resolve();
+        } catch (e) {
+          err.textContent = e.message === 'name' ? 'Bitte deinen Namen eintragen.' : fehlerText(e);
+          btn.disabled = false;
+        }
       });
-      pw.focus();
+      zeige('neu');
+      cln.value = name();
     });
   }
 
@@ -156,21 +204,28 @@
     next();
   }
 
+  /* ---------- Schnittstelle für die App ---------- */
+  window.Cloud = {
+    queuePush,
+    user: () => name(),
+    gruppen: () => gruppen(),
+    aktiv: () => aktiv(),
+    wechseln, neuInApp, beitretenInApp, verlassen,
+    logout: () => { const g = aktiv(); if (g) verlassen(g.id); },
+    flush
+  };
+
   /* ---------- Start ---------- */
-  window.Cloud = { queuePush, logout, user: () => { const s = getJSON(SK); return s ? s.email : ''; } };
   (async function boot() {
-    let tk = null, offline = false;
-    try { tk = await token(); } catch (e) { offline = true; }
-    if (offline && getJSON(SK)) { /* Netz fehlt, Sitzung vorhanden: lokal weiterarbeiten */ }
+    if (!gruppen().length) { await gate(); }
     else {
-      if (!tk) { await loginScreen(); tk = await token(); }
-      try { await initialSync(tk); } catch (e) { /* Cloud nicht erreichbar: lokal weiterarbeiten */ }
+      if (!aktiv()) setAktiv(gruppen()[0].id);
+      try { await abgleich(false); } catch (e) { /* offline: lokal weiterarbeiten */ }
     }
-    loadScripts(NEXT.slice(), () => {
-      const msg = sessionStorage.getItem('cloud-msg');
-      if (msg) { sessionStorage.removeItem('cloud-msg'); const t = document.getElementById('toast'); if (t) { t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 3000); } }
-    });
+    loadScripts(NEXT.slice(), null);
     addEventListener('online', flush);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshFromCloud(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && aktiv()) abgleich(true).catch(() => {});
+    });
   })();
 })();

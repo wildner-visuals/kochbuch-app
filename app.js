@@ -11,9 +11,8 @@ const jetzt = () => new Date().toISOString();
 const datum = iso => iso ? new Date(iso).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' }) : '';
 const multi = (n, ein, mehr) => n + ' ' + (n === 1 ? ein : mehr);
 function autorName() {
-  const e = (window.Cloud && Cloud.user()) || '';
-  const n = e.split('@')[0];
-  return n ? n.charAt(0).toUpperCase() + n.slice(1) : 'Unbekannt';
+  const n = (window.Cloud && Cloud.user()) || '';
+  return n || 'Unbekannt';
 }
 
 function leer() {
@@ -320,8 +319,7 @@ function mehrSeite() {
   const kb = Math.round(new Blob([localStorage.getItem(KEY) || '']).size / 1024);
   const schrift = S.einstellungen.schrift;
   return `
-    <div class="card"><h3>Konto</h3><p>Angemeldet als ${esc(autorName())}</p>
-      <button class="ghost" data-act="abmelden">Abmelden</button></div>
+    <div class="card"><h3>Du</h3><p>Notizen und Fotos zeigen deinen Namen: ${esc(autorName())}</p></div>
     ${gruppenKarte()}
     <div class="card"><h3>Schrift</h3><p class="hinweis">Rezepte und Notizen in Handschrift oder normal anzeigen.</p>
       <div class="knopfreihe">
@@ -427,7 +425,6 @@ document.addEventListener('click', e => {
     case 'schrift': S.einstellungen.schrift = t.dataset.wert; speichern(); render(); break;
     case 'export': exportieren(); break;
     case 'import-json': document.getElementById('json-datei').click(); break;
-    case 'abmelden': if (window.Cloud) Cloud.logout(); break;
   }
 });
 

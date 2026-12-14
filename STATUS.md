@@ -1,6 +1,6 @@
 # Status: Kochbuch-App
 
-Stand: 14.12.2026 (Version 3: Einkauf, Gruppen unter Mehr, Heute; SW v7)
+Stand: 14.12.2026 (Gruppen mit Gruppencode statt Konten; SW v8)
 
 ## Version 1 (live)
 - Geräte als Reiter: Airfryer, Pfanne, Topf, Backofen, Milchmaschine, Dörrautomat, Mixer. Geräte anlegen, umbenennen, löschen.
@@ -48,4 +48,13 @@ Stand: 14.12.2026 (Version 3: Einkauf, Gruppen unter Mehr, Heute; SW v7)
 ## Änderung 14.12.2026 (SW v7)
 - Gruppen: mehrere Gruppen anlegen, wechseln, Code teilen, löschen. Verwaltung unter Mehr. Listen gehören zur gewählten Gruppe.
 - Heute kochen: Rezepte können für heute eingeplant werden. Der Plan steht oben im Reiter Heute, für beide Konten sichtbar (gemeinsame Cloud-Zeile).
-- Offen: Beitreten mit Code über andere Konten (braucht den Server-Schritt in Supabase, Freigabe steht aus).
+- Beitreten mit Code über andere Konten: erledigt, siehe unten.
+
+## Änderung 14.12.2026 (Gruppen mit Code statt Konten, SW v8)
+- Tinkerbell/Pan entfallen komplett. Beim ersten Öffnen: Neue Gruppe erstellen oder Gruppe beitreten (Dein Name, Gruppenname bzw. Gruppencode). Der Code wird einmal angezeigt.
+- Auf dem Gerät merkt sich die App die Gruppen (`kochbuch.gruppen`) und die aktive Gruppe (`kochbuch.aktiv`). Dort landet man standardmäßig.
+- Cloud: Schema `kb` in Supabase „Privat“ (Tabelle `kb.groups`, Funktionen `kb_create`, `kb_join`, `kb_pull`, `kb_push`). Die Tabelle `app_state` und die anderen Apps bleiben unberührt. Alte Cloud-Zeile `kochbuch` bleibt ungelöscht.
+- Jede Gruppe hat ihren eigenen Stand (Rezepte, Geräte, Einkauf, Plan). Neue Gruppe in Mehr: mit Rezepten und Geräten von hier oder ganz leer.
+- Gruppe verlassen nur auf diesem Gerät; die Gruppe bleibt in der Cloud.
+- `cloud.js` ist nicht mehr identisch mit Anouk-App, Haus-Cockpit und Finanzrechner (die bleiben beim Konten-Login).
+- Offen: Gruppe in der Cloud löschen (nur auf dem Gerät verlassen geht). Name nachträglich ändern. Bei gleichzeitiger Bearbeitung gewinnt der letzte Stand.
