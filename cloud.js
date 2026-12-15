@@ -67,11 +67,14 @@
   }
   /* Holt den Stand der aktiven Gruppe, wenn er in der Cloud neuer ist und hier nichts offen ist. */
   /* Gruppe ist in der Cloud nicht mehr da (anderswo gelöscht): vom Gerät nehmen, Stand sichern. */
-  function gruppeWeg(id) {
-    if (lsGet(KEY)) lsSet(KEY + '.verwaist', lsGet(KEY));
+  /* sichern=false nur bei bewusstem Löschen in der Cloud. Stand der aktiven Gruppe wird entfernt,
+     damit eine neue Gruppe nicht aus Versehen die alten Rezepte übernimmt. */
+  function gruppeWeg(id, sichern = true) {
+    const war = lsGet(AK) === id;
+    if (war && sichern && lsGet(KEY)) lsSet(KEY + '.verwaist', lsGet(KEY));
     const rest = gruppen().filter(x => x.id !== id);
     setGruppen(rest);
-    if (lsGet(AK) === id) { setAktiv(rest[0] ? rest[0].id : ''); setMeta({ at: null, dirty: false }); }
+    if (war) { if (!rest.length) lsDel(KEY); setAktiv(rest[0] ? rest[0].id : ''); setMeta({ at: null, dirty: false }); }
     location.reload();
   }
   async function abgleich(neuladen) {
@@ -152,15 +155,12 @@
     const g = gruppen().find(x => x.id === id); if (!g) throw new Error('code');
     const r = await rpc('kb_delete', { p_id: g.id, p_code: g.code });
     if (r.error && r.error !== 'code') throw new Error(r.error);
-    gruppeWeg(g.id);
+    gruppeWeg(g.id, false);
   }
   /* Nur auf diesem Gerät: die Gruppe bleibt in der Cloud und ist mit ihrem Code wieder erreichbar. */
   async function verlassen(id) {
     try { await sichern(); } catch (e) { /* offline: Änderungen bleiben in der Cloud-Warteschlange nicht erhalten */ }
-    const rest = gruppen().filter(x => x.id !== id);
-    setGruppen(rest);
-    if (lsGet(AK) === id) { setAktiv(rest[0] ? rest[0].id : ''); setMeta({ at: null, dirty: false }); }
-    location.reload();
+    gruppeWeg(id);
   }
 
   /* ---------- Start-Maske ---------- */

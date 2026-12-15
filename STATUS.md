@@ -1,13 +1,14 @@
 # Status: Kochbuch-App
 
-Stand: 15.12.2026 (Gruppen mit Gruppencode statt Konten; Gruppe umbenennen und in der Cloud löschen; SW v10)
+Stand: 15.12.2026 (Gruppen mit Gruppencode statt Konten; Gruppe umbenennen und in der Cloud löschen; SW v11)
 
 ## Änderung 15.12.2026 (SW v10, Datenbank `kb`)
 - Supabase „Privat“: neue Funktionen `kb_rename(p_id, p_code, p_name)` und `kb_delete(p_id, p_code)` (SECURITY DEFINER, Prüfung über den Gruppencode, wie die anderen `kb_*`-Funktionen). Migration `kochbuch_gruppe_loeschen_umbenennen`. Getestet: falscher Code wird abgewiesen, Umbenennen und Löschen geprüft.
 - Mehr → Gruppen: ✎ umbenennen, 🗑 in der Cloud löschen (mit Bestätigung, nicht rückgängig).
 - Wenn eine Gruppe anderswo gelöscht wurde, nimmt das Gerät sie beim nächsten Abgleich weg. Der bisherige Stand wird unter `kochbuch-v1.verwaist` gesichert.
 - Namensänderungen kommen beim Abgleich auf alle Geräte.
-- Sicherheitshinweis (Supabase-Prüfung): Die `kb_*`-Funktionen sind für Anon-Key und angemeldete Nutzer aufrufbar. Das ist so gewollt, weil der Gruppencode das Geheimnis ist. Die Zeilen in `kb.groups` sind über RLS ohne Richtlinie gesperrt und nur über die Funktionen zugänglich.
+- Sicherheitshinweis (Supabase-Prüfung): Die `kb_*`-Funktionen sollen nur über den Anon-Key aufrufbar sein; der Gruppencode ist das Geheimnis. Die Zeilen in `kb.groups` sind über RLS ohne Richtlinie gesperrt und nur über die Funktionen zugänglich.
+- Verlassen und Löschen räumen den Stand der Gruppe auf dem Gerät auf, wenn keine Gruppe mehr übrig ist, damit eine neue Gruppe nicht die alten Rezepte übernimmt.
 - Gastzugang ohne Anmeldung ist nicht nötig, da es keine Konten mehr gibt.
 
 ## Version 1 (live)
@@ -65,6 +66,7 @@ Stand: 15.12.2026 (Gruppen mit Gruppencode statt Konten; Gruppe umbenennen und i
 - Jede Gruppe hat ihren eigenen Stand (Rezepte, Geräte, Einkauf, Plan). Neue Gruppe in Mehr: mit Rezepten und Geräten von hier oder ganz leer.
 - Gruppe verlassen nur auf diesem Gerät; die Gruppe bleibt in der Cloud.
 - `cloud.js` ist nicht mehr identisch mit Anouk-App, Haus-Cockpit und Finanzrechner (die bleiben beim Konten-Login).
-- Offen: Gruppe in der Cloud löschen (nur auf dem Gerät verlassen geht). Name nachträglich ändern. Bei gleichzeitiger Bearbeitung gewinnt der letzte Stand.
+- Gruppe in der Cloud löschen und umbenennen: erledigt seit 15.12.2026 (siehe unten).
+- Offen: Bei gleichzeitiger Bearbeitung gewinnt der letzte Stand.
 
 - Version 9 (14.12.2026): Gruppenliste unter Mehr neu formatiert (Name, Code, Aktionen nebeneinander statt gestapelt).
