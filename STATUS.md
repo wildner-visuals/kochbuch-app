@@ -1,6 +1,14 @@
 # Status: Kochbuch-App
 
-Stand: 14.12.2026 (Gruppen mit Gruppencode statt Konten; SW v8)
+Stand: 15.12.2026 (Gruppen mit Gruppencode statt Konten; Gruppe umbenennen und in der Cloud löschen; SW v10)
+
+## Änderung 15.12.2026 (SW v10, Datenbank `kb`)
+- Supabase „Privat“: neue Funktionen `kb_rename(p_id, p_code, p_name)` und `kb_delete(p_id, p_code)` (SECURITY DEFINER, Prüfung über den Gruppencode, wie die anderen `kb_*`-Funktionen). Migration `kochbuch_gruppe_loeschen_umbenennen`. Getestet: falscher Code wird abgewiesen, Umbenennen und Löschen geprüft.
+- Mehr → Gruppen: ✎ umbenennen, 🗑 in der Cloud löschen (mit Bestätigung, nicht rückgängig).
+- Wenn eine Gruppe anderswo gelöscht wurde, nimmt das Gerät sie beim nächsten Abgleich weg. Der bisherige Stand wird unter `kochbuch-v1.verwaist` gesichert.
+- Namensänderungen kommen beim Abgleich auf alle Geräte.
+- Sicherheitshinweis (Supabase-Prüfung): Die `kb_*`-Funktionen sind für Anon-Key und angemeldete Nutzer aufrufbar. Das ist so gewollt, weil der Gruppencode das Geheimnis ist. Die Zeilen in `kb.groups` sind über RLS ohne Richtlinie gesperrt und nur über die Funktionen zugänglich.
+- Gastzugang ohne Anmeldung ist nicht nötig, da es keine Konten mehr gibt.
 
 ## Version 1 (live)
 - Geräte als Reiter: Airfryer, Pfanne, Topf, Backofen, Milchmaschine, Dörrautomat, Mixer. Geräte anlegen, umbenennen, löschen.

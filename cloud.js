@@ -66,15 +66,29 @@
     if (meta().dirty && navigator.onLine) { clearTimeout(timer); timer = setTimeout(flush, 5000); }
   }
   /* Holt den Stand der aktiven Gruppe, wenn er in der Cloud neuer ist und hier nichts offen ist. */
+  /* Gruppe ist in der Cloud nicht mehr da (anderswo gelöscht): vom Gerät nehmen, Stand sichern. */
+  function gruppeWeg(id) {
+    if (lsGet(KEY)) lsSet(KEY + '.verwaist', lsGet(KEY));
+    const rest = gruppen().filter(x => x.id !== id);
+    setGruppen(rest);
+    if (lsGet(AK) === id) { setAktiv(rest[0] ? rest[0].id : ''); setMeta({ at: null, dirty: false }); }
+    location.reload();
+  }
   async function abgleich(neuladen) {
     const g = aktiv(); if (!g) return;
-    if (meta().dirty) await pushNow();
-    const r = await rpc('kb_pull', { p_id: g.id, p_code: g.code });
-    if (r.error) throw new Error(r.error);
-    if (meta().dirty || r.updated_at === meta().at) return;
-    lsSet(KEY, JSON.stringify(r.data || {}));
-    setMeta({ at: r.updated_at, dirty: false });
-    if (neuladen) location.reload();
+    try {
+      if (meta().dirty) await pushNow();
+      const r = await rpc('kb_pull', { p_id: g.id, p_code: g.code });
+      if (r.error) throw new Error(r.error);
+      setGruppen(gruppen().map(x => x.id === g.id && r.name ? { ...x, name: r.name } : x));
+      if (meta().dirty || r.updated_at === meta().at) return;
+      lsSet(KEY, JSON.stringify(r.data || {}));
+      setMeta({ at: r.updated_at, dirty: false });
+      if (neuladen) location.reload();
+    } catch (e) {
+      if (e.message === 'code') gruppeWeg(g.id);
+      throw e;
+    }
   }
 
   /* ---------- Gruppen (gemeinsam für Start-Maske und Mehr) ---------- */
@@ -102,7 +116,8 @@
     await sichern();
     const g = gruppen().find(x => x.id === id); if (!g) return;
     const r = await rpc('kb_pull', { p_id: g.id, p_code: g.code });
-    if (r.error) throw new Error(r.error);
+    if (r.error) { if (r.error === 'code') gruppeWeg(g.id); throw new Error(r.error); }
+    setGruppen(gruppen().map(x => x.id === g.id && r.name ? { ...x, name: r.name } : x));
     setAktiv(id);
     lsSet(KEY, JSON.stringify(r.data || {}));
     setMeta({ at: r.updated_at, dirty: false });
@@ -123,6 +138,21 @@
     await sichern();
     await gruppeBeitreten(nm || name(), gcode);
     location.reload();
+  }
+  /* Name in der Cloud und auf diesem Gerät ändern. */
+  async function umbenennen(id, nm) {
+    const g = gruppen().find(x => x.id === id); if (!g) throw new Error('code');
+    const r = await rpc('kb_rename', { p_id: g.id, p_code: g.code, p_name: nm });
+    if (r.error) { if (r.error === 'code') gruppeWeg(g.id); throw new Error(r.error); }
+    setGruppen(gruppen().map(x => x.id === id ? { ...x, name: r.name } : x));
+    return r;
+  }
+  /* In der Cloud löschen: Rezepte, Listen und Pläne dieser Gruppe sind dann weg, auch auf den anderen Geräten. */
+  async function loeschen(id) {
+    const g = gruppen().find(x => x.id === id); if (!g) throw new Error('code');
+    const r = await rpc('kb_delete', { p_id: g.id, p_code: g.code });
+    if (r.error && r.error !== 'code') throw new Error(r.error);
+    gruppeWeg(g.id);
   }
   /* Nur auf diesem Gerät: die Gruppe bleibt in der Cloud und ist mit ihrem Code wieder erreichbar. */
   async function verlassen(id) {
@@ -210,7 +240,7 @@
     user: () => name(),
     gruppen: () => gruppen(),
     aktiv: () => aktiv(),
-    wechseln, neuInApp, beitretenInApp, verlassen,
+    wechseln, neuInApp, beitretenInApp, verlassen, umbenennen, loeschen,
     logout: () => { const g = aktiv(); if (g) verlassen(g.id); },
     flush
   };

@@ -43,8 +43,10 @@ function gruppenKarte() {
         <span class="gr-box" aria-hidden="true">${an ? '✓' : ''}</span>
         <span class="gr-text"><span class="gr-name">${esc(g.name)}</span><span class="gr-code">Code ${esc(g.code)}</span></span>
       </button>
+      <button class="gr-aktion" data-act="gruppe-umbenennen" data-id="${g.id}" aria-label="Gruppe umbenennen">✎</button>
       <button class="gr-aktion" data-act="gruppe-teilen" data-id="${g.id}" aria-label="Code teilen">⇪</button>
       <button class="gr-aktion" data-act="gruppe-verlassen" data-id="${g.id}" aria-label="Gruppe auf diesem Gerät verlassen">×</button>
+      <button class="gr-aktion gefahr" data-act="gruppe-loeschen" data-id="${g.id}" aria-label="Gruppe in der Cloud löschen">🗑</button>
     </div>`;
   }).join('');
   return `<div class="card"><h3>Gruppen</h3>
@@ -202,6 +204,11 @@ function gruppeNeuDialog() {
   const mit = confirm('Rezepte und Geräte von hier übernehmen?\n\nOK = ja (Einkauf und Plan starten leer)\nAbbrechen = ganz leer starten');
   Cloud.neuInApp(name, mit ? 'rezepte' : 'leer').catch(() => toast('Neue Gruppe braucht Verbindung.'));
 }
+function gruppenFehler(e) {
+  if (e.message === 'code') return 'Die Gruppe gibt es in der Cloud nicht mehr.';
+  if (e.message === 'name') return 'Der Name braucht 1 bis 40 Zeichen.';
+  return e.message === 'Failed to fetch' ? 'Dafür braucht es Verbindung. Bitte kurz online gehen.' : 'Das hat nicht geklappt.';
+}
 function gruppeBeitretenDialog() {
   const code = (prompt('Gruppencode (z. B. ABCD-EFGH)') || '').trim();
   if (!code) return;
@@ -232,6 +239,19 @@ document.addEventListener('click', e => {
       const g = Cloud.gruppen().find(x => x.id === id); if (!g) break;
       if (!confirm(`Gruppe „${g.name}“ auf diesem Gerät verlassen? Sie bleibt in der Cloud. Mit dem Code ${g.code} kommst du wieder hinein.`)) break;
       Cloud.verlassen(id); break;
+    }
+    case 'gruppe-umbenennen': {
+      const g = Cloud.gruppen().find(x => x.id === id); if (!g) break;
+      const nm = (prompt('Neuer Name der Gruppe', g.name) || '').trim();
+      if (!nm || nm === g.name) break;
+      Cloud.umbenennen(id, nm).then(() => { toast('Name geändert.'); render(); }, e => toast(gruppenFehler(e)));
+      break;
+    }
+    case 'gruppe-loeschen': {
+      const g = Cloud.gruppen().find(x => x.id === id); if (!g) break;
+      if (!confirm(`Gruppe „${g.name}“ in der Cloud löschen?\n\nRezepte, Listen und Pläne dieser Gruppe sind dann weg, auch auf den anderen Geräten. Das lässt sich nicht rückgängig machen.`)) break;
+      Cloud.loeschen(id).catch(e => toast(gruppenFehler(e)));
+      break;
     }
     case 'heute-kochen': {
       S.plan = { datum: heuteYmd(), mahl: heuteMahl, rid: id, von: autorName(), at: jetzt() };
