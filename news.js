@@ -1,12 +1,13 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-12-16-ideen-rezepte';
+  const NEWS_ID = '2026-12-17-woche';
   const TITLE = 'Neu im Kochbuch';
   const NEWS = [
-    ['Ideen mit ganzem Rezept:', 'Bei jedem Gerät stehen 100 Ideen. Ein Tipp zeigt das vollständige Rezept mit Zutaten und Zubereitung. Mit „Als eigenes Rezept übernehmen“ landet es in deinen Rezepten und lässt sich anpassen.'],
-    ['Wer isst mit:', 'Kinder trägst du jetzt mit Geburtsdatum ein. Unter 2 Jahren zählt die App in Monaten, danach in Jahren.'],
-    ['Liste:', 'Die Knöpfe zum Entfernen von Personen sind wieder richtig breit und die Namen lesbar.'],
+    ['Portionen umrechnen:', 'In jedem Rezept und in jeder Idee stellst du mit − und + die Portionen ein, alle Zutaten rechnen mit.'],
+    ['Wochenplan:', 'Im ersten Reiter gibt es jetzt „Woche“: Rezepte auf die Tage legen, auch ohne Rezept wie „Reste“.'],
+    ['Einkaufsliste füllen:', 'Ein Knopf setzt alle Zutaten der Woche auf die Liste. Gleiches wird zusammengezählt, was zu Hause ist, bleibt draußen.'],
+    ['Bessere Vorschläge:', '„Ei“ im Vorrat passt nicht mehr auf „Reis“. Fotos kannst du jetzt auch aus der Mediathek nehmen.'],
   ];
   const KEY = 'kochbuch.news';
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }

@@ -1,0 +1,122 @@
+'use strict';
+/* Wochenplan: Rezepte auf Tage legen und daraus die Einkaufsliste füllen.
+   Daten: S.woche['JJJJ-MM-TT'] = [{ id, rid, text, mahl, portionen, von }]; rid leer = freier Text wie „Reste“. */
+let heuteTeil = 'heute', wochenStart = null, planMahl = 'mittag', planSuche = '';
+const montag = s => { const [y, m, t] = s.split('-').map(Number), d = new Date(y, m - 1, t); return ymdPlus(s, -((d.getDay() + 6) % 7)); };
+const tagText = (s, o) => { const [y, m, t] = s.split('-').map(Number); return new Date(y, m - 1, t).toLocaleDateString('de-DE', o); };
+const mahlName = k => (EK_MAHLZEITEN.find(m => m[0] === k) || [])[1] || '';
+const mahlNr = k => { const i = EK_MAHLZEITEN.findIndex(m => m[0] === k); return i < 0 ? 9 : i; };
+const planTag = t => [...(S.woche[t] || [])].sort((a, b) => mahlNr(a.mahl) - mahlNr(b.mahl));
+const planTitel = x => x.rid ? (rezept(x.rid) || {}).titel || 'Gelöschtes Rezept' : x.text;
+function planDazu(tag, x) {
+  (S.woche[tag] = S.woche[tag] || []).push({ id: uid(), rid: x.rid || '', text: x.text || '', mahl: x.mahl || 'mittag', portionen: x.portionen || 0, von: autorName() });
+  speichern();
+}
+function planZeile(tag, x) {
+  const r = x.rid && rezept(x.rid), p = r && (x.portionen ? zahlText(x.portionen, '') + ' ' + (portionenWort(r.portionen) || 'Portionen') : r.portionen);
+  const innen = `<span class="pmahl">${esc(mahlName(x.mahl))}</span><span class="ptitel">${esc(planTitel(x))}</span>${p ? `<span class="pport">${esc(p)}</span>` : ''}`;
+  return `<div class="pzeile">${r ? `<button class="pwahl" data-act="plan-rezept" data-id="${r.id}" data-port="${x.portionen || ''}">${innen}</button>` : `<div class="pwahl">${innen}</div>`}
+    <button class="x" data-act="plan-weg" data-tag="${tag}" data-id="${x.id}" aria-label="${esc(planTitel(x))} aus dem Plan nehmen">×</button></div>`;
+}
+function wocheHtml() {
+  const heute = heuteYmd(), start = wochenStart || montag(heute), tage = Array.from({ length: 7 }, (_, i) => ymdPlus(start, i));
+  const jetztWoche = start === montag(heute), anzahl = tage.filter(t => t >= heute).reduce((n, t) => n + planTag(t).filter(x => x.rid && rezept(x.rid)).length, 0);
+  const karten = tage.map(t => {
+    const l = planTag(t), vorbei = t < heute;
+    if (vorbei && !l.length) return '';
+    return `<section class="tagkarte${t === heute ? ' heute' : ''}${vorbei ? ' vorbei' : ''}"><div class="tagkopf"><b>${esc(tagText(t, { weekday: 'long' }))}</b><span>${t === heute ? 'heute' : esc(tagText(t, { day: 'numeric', month: 'long' }))}</span>
+      ${vorbei ? '' : `<button data-act="plan-neu" data-tag="${t}" aria-label="Essen für ${esc(tagText(t, { weekday: 'long' }))} planen">+</button>`}</div>${l.map(x => planZeile(t, x)).join('')}</section>`;
+  }).join('');
+  return `<div class="wkopf"><button data-act="plan-woche" data-um="-7" aria-label="Vorige Woche">‹</button><div><b>${jetztWoche ? 'Diese Woche' : start === ymdPlus(montag(heute), 7) ? 'Nächste Woche' : 'Woche'}</b><span>${esc(tagText(start, { day: 'numeric', month: 'long' }))} bis ${esc(tagText(tage[6], { day: 'numeric', month: 'long' }))}</span></div><button data-act="plan-woche" data-um="7" aria-label="Nächste Woche">›</button></div>
+    ${anzahl ? `<button class="primary" data-act="plan-einkauf" data-tag="${start}">Einkaufsliste füllen (${multi(anzahl, 'Rezept', 'Rezepte')})</button>` : ''}
+    ${karten || '<p class="hinweis">In dieser Woche war nichts geplant.</p>'}
+    ${!anzahl && tage[6] >= heute ? '<p class="hinweis">Leg mit + Rezepte auf die Tage. Danach füllt ein Knopf die Einkaufsliste, gleiche Zutaten werden zusammengezählt.</p>' : ''}`;
+}
+
+/* Essen für einen Tag wählen (oder einen Tag für ein Rezept) */
+function planNeuAnsicht(v) {
+  const r = v.rid && rezept(v.rid);
+  const mahl = `<div class="chips mahlzeit" role="group" aria-label="Mahlzeit">${EK_MAHLZEITEN.map(([k, l]) => `<button type="button" class="chip${planMahl === k ? ' an' : ''}" data-act="plan-mahl" data-wert="${k}" aria-pressed="${planMahl === k}">${l}</button>`).join('')}</div>`;
+  const kopf = '<div class="topbar"><button class="zur" data-act="zurueck">‹ Zurück</button></div>';
+  if (r) {
+    const tage = Array.from({ length: 14 }, (_, i) => ymdPlus(heuteYmd(), i));
+    return { titel: 'Wann kochen?', html: `${kopf}<p class="meta"><strong>${esc(r.titel)}</strong>${portion[r.id] ? ' · ' + zahlText(portion[r.id], '') + ' ' + esc(portionenZahl(r.portionen) ? portionenWort(r.portionen) || 'Portionen' : '× Menge') : ''}</p>${mahl}
+      <ul class="liste">${tage.map((t, i) => `<li><button data-act="plan-setzen" data-tag="${t}" data-id="${r.id}"><span class="rtitel">${i === 0 ? 'Heute' : i === 1 ? 'Morgen' : esc(tagText(t, { weekday: 'long' }))}</span><span class="rsub">${esc(tagText(t, { day: 'numeric', month: 'long' }))}${planTag(t).length ? ' · schon geplant: ' + esc(planTag(t).map(planTitel).join(', ')) : ''}</span></button></li>`).join('')}</ul>` };
+  }
+  return { titel: tagText(v.tag, { weekday: 'long', day: 'numeric', month: 'long' }), html: `${kopf}${mahl}
+    <div class="ekadd"><input id="plan-frei" type="text" maxlength="80" placeholder="Ohne Rezept, z. B. Reste" autocomplete="off" enterkeyhint="done"><button class="ghost klein" data-act="plan-frei" data-tag="${v.tag}">Eintragen</button></div>
+    <h3 class="abschnitt">Aus deinen Rezepten</h3>
+    ${S.rezepte.length > 6 ? `<input class="suche" type="search" placeholder="Rezept oder Zutat suchen" value="${esc(planSuche)}" data-plan-suche>` : ''}
+    <div id="plan-liste">${planListe(v.tag)}</div>` };
+}
+function planListe(tag) {
+  const q = planSuche.trim().toLowerCase();
+  const l = S.rezepte.filter(r => !q || (r.titel + ' ' + (r.zutaten || '')).toLowerCase().includes(q)).sort((a, b) => Number((b.mahl || []).includes(planMahl)) - Number((a.mahl || []).includes(planMahl)) || nachTitel(a, b));
+  if (!l.length) return S.rezepte.length ? '<p class="hinweis">Nichts gefunden.</p>' : `<div class="leer">${gSymbol('g-topf')}<b>Noch keine eigenen Rezepte</b><br>Hol dir eins aus den Ideen oder trag oben etwas ohne Rezept ein.</div>`;
+  return `<ul class="liste">${l.map(r => `<li><button data-act="plan-setzen" data-tag="${tag}" data-id="${r.id}"><span class="rtitel">${esc(r.titel)}</span><span class="rsub">${esc([r.portionen && 'Für ' + r.portionen, r.zeit].filter(Boolean).join(' · ')) || 'Rezept'}</span></button></li>`).join('')}</ul>`;
+}
+
+/* Zutaten aller geplanten Rezepte ab heute, zusammengezählt */
+function wochenZutaten(start) {
+  const heute = heuteYmd(), zeilen = [];
+  for (let i = 0; i < 7; i++) {
+    const t = ymdPlus(start, i); if (t < heute) continue;
+    for (const x of planTag(t)) {
+      const r = x.rid && rezept(x.rid); if (!r) continue;
+      const f = x.portionen ? x.portionen / (portionenZahl(r.portionen) || 1) : 1;
+      String(r.zutaten || '').split('\n').forEach(z => zeilen.push({ zeile: z, faktor: f, fuer: r.titel }));
+    }
+  }
+  return zutatenSumme(zeilen).map(z => ({ ...z, da: S.vorrat.some(v => passtZu(v, z.name)), grund: /^(salz|pfeffer|wasser|salz und pfeffer|eiswürfel)$/i.test(z.name) }));
+}
+function planEinkaufAnsicht(v) {
+  const l = wochenZutaten(v.tag), kauf = l.filter(z => !z.da && !z.grund), rest = l.filter(z => z.da || z.grund);
+  const listen = S.einkauf.filter(x => !ekIstUrlaub(x));
+  const zeile = (z, an) => `<li><label class="wzutat"><input type="checkbox" data-wz="${esc(z.name)}"${an ? ' checked' : ''}><span><b>${esc(z.text)}</b><small>${z.da ? 'ist zu Hause · ' : ''}${esc(z.fuer.join(', '))}</small></span></label></li>`;
+  return { titel: 'Einkauf füllen', html: `<div class="topbar"><button class="zur" data-act="zurueck">‹ Zurück</button></div>
+    ${l.length ? `${kauf.length ? `<h3 class="abschnitt">Kaufen</h3><ul class="liste">${kauf.map(z => zeile(z, true)).join('')}</ul>` : '<p class="hinweis">Alles ist schon zu Hause.</p>'}
+    ${rest.length ? `<h3 class="abschnitt">Wohl schon da</h3><ul class="liste">${rest.map(z => zeile(z, false)).join('')}</ul>` : ''}
+    <label class="label" for="wz-liste">Auf welche Liste?</label><select id="wz-liste">${listen.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}<option value="">Neue Liste „Wocheneinkauf“</option></select>
+    <button class="primary" data-act="plan-uebernehmen" data-tag="${v.tag}">Auf die Liste setzen</button>
+    <p class="hinweis">Ändert sich der Plan, füll die Liste einfach noch mal. Offene Einträge aus dieser Woche werden dann ersetzt, Abgehaktes und Selbstgeschriebenes bleibt.</p>` : '<p class="hinweis">In den geplanten Rezepten stehen noch keine Zutaten.</p>'}` };
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act^="plan-"]'); if (!t) return;
+  const { tag, id } = t.dataset;
+  switch (t.dataset.act) {
+    case 'plan-woche': wochenStart = ymdPlus(wochenStart || montag(heuteYmd()), Number(t.dataset.um)); if (wochenStart === montag(heuteYmd())) wochenStart = null; render(); break;
+    case 'plan-neu': planSuche = ''; gehe({ name: 'plan-neu', tag }); break;
+    case 'plan-aus-rezept': gehe({ name: 'plan-neu', rid: id }); break;
+    case 'plan-mahl': planMahl = t.dataset.wert; render(); break;
+    case 'plan-rezept': if (t.dataset.port) portion[id] = Number(t.dataset.port); gehe({ name: 'rezept', id }); break;
+    case 'plan-setzen': {
+      planDazu(tag, { rid: id, mahl: planMahl, portionen: view && view.rid ? portion[id] : 0 });
+      toast('✓ Eingeplant für ' + tagText(tag, { weekday: 'long' })); zurueck(); break;
+    }
+    case 'plan-frei': {
+      const text = document.getElementById('plan-frei').value.trim();
+      if (!text) { toast('Bitte erst etwas eintragen.'); break; }
+      planDazu(tag, { text, mahl: planMahl }); toast('✓ Eingeplant'); zurueck(); break;
+    }
+    case 'plan-weg': {
+      const l = S.woche[tag] || [], x = l.find(y => y.id === id); if (!x) break;
+      S.woche[tag] = l.filter(y => y !== x); if (!S.woche[tag].length) delete S.woche[tag];
+      speichern(); render();
+      toast('Aus dem Plan genommen', 'Rückgängig', () => { (S.woche[tag] = S.woche[tag] || []).push(x); speichern(); render(); }); break;
+    }
+    case 'plan-einkauf': gehe({ name: 'plan-einkauf', tag }); break;
+    case 'plan-uebernehmen': {
+      const an = new Set([...document.querySelectorAll('[data-wz]')].filter(c => c.checked).map(c => c.dataset.wz));
+      let l = ekListe(document.getElementById('wz-liste').value);
+      if (!l) { l = { id: uid(), name: 'Wocheneinkauf', typ: 'einkauf', punkte: [] }; S.einkauf.unshift(l); }
+      const gekauft = new Set(l.punkte.filter(p => p.woche === tag && p.an).map(p => p.name));
+      l.punkte = l.punkte.filter(p => p.woche !== tag || p.an);
+      const neu = wochenZutaten(tag).filter(z => an.has(z.name) && !gekauft.has(z.name)).map(z => ({ id: uid(), text: z.text, name: z.name, fuer: z.fuer.join(', '), woche: tag, an: false }));
+      l.punkte.push(...neu); speichern();
+      tab = 'einkauf'; view = null; stapel = []; richtung = 'tab'; window.scrollTo(0, 0); render(); toast('✓ ' + multi(neu.length, 'Zutat', 'Zutaten') + ' auf „' + l.name + '“'); break;
+    }
+  }
+});
+document.addEventListener('input', e => { if (e.target.matches && e.target.matches('[data-plan-suche]')) { planSuche = e.target.value; document.getElementById('plan-liste').innerHTML = planListe(view.tag); } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'plan-frei' && !e.isComposing) { e.preventDefault(); document.querySelector('[data-act="plan-frei"]').click(); } });

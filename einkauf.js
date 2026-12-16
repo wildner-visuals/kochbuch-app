@@ -4,13 +4,20 @@
 
 let heuteMahl = 'mittag';
 let kindFormOffen = false;
+const ymdVon = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function heuteYmd() { return ymdVon(new Date()); }
+function ymdPlus(s, n) { const [y, m, t] = s.split('-').map(Number); return ymdVon(new Date(y, m - 1, t + n)); }
 
 /* Fehlende Felder für ältere Datenstände ergänzen (wird beim Laden und Importieren aufgerufen). */
 function ekErgaenzen(d) {
   d.einkauf = Array.isArray(d.einkauf) ? d.einkauf : [];
   d.vorrat = Array.isArray(d.vorrat) ? d.vorrat : [];
-  d.plan = d.plan || null;
   d.personen = Array.isArray(d.personen) ? d.personen : [];
+  d.woche = d.woche && typeof d.woche === 'object' && !Array.isArray(d.woche) ? d.woche : {};   // 'JJJJ-MM-TT' -> [{ id, rid, text, mahl, portionen, von }]
+  /* Der alte Plan (nur heute, ein Rezept) wandert in die Woche */
+  if (d.plan && d.plan.rid && d.plan.datum) (d.woche[d.plan.datum] = d.woche[d.plan.datum] || []).push({ id: 'alt-' + d.plan.rid, rid: d.plan.rid, text: '', mahl: d.plan.mahl, portionen: 0, von: d.plan.von || '' });
+  d.plan = null;
+  Object.keys(d.woche).forEach(k => { if (!Array.isArray(d.woche[k]) || !d.woche[k].length || k < ymdPlus(heuteYmd(), -60)) delete d.woche[k]; });
   return d;
 }
 
@@ -75,7 +82,7 @@ function ekListenHtml() {
       return `<li class="ekp">
         <button class="ekcheck${p.an ? ' an' : ''}" data-act="ek-check" data-lid="${l.id}" data-pid="${p.id}" aria-pressed="${p.an}">
           <span class="box" aria-hidden="true">${p.an ? '✓' : ''}</span>
-          <span class="ptext">${esc(p.text)}</span>${gesamt}</button>
+          <span class="ptext${p.an ? ' aus' : ''}">${esc(p.text)}${p.fuer ? `<small>${esc(p.fuer)}</small>` : ''}</span>${gesamt}</button>
         ${urlaub ? `<button class="ghost klein" data-act="ek-menge" data-lid="${l.id}" data-pid="${p.id}" aria-label="Menge je Person und Tag">Menge</button>` : ''}
         <button class="x" data-act="ek-punkt-loeschen" data-lid="${l.id}" data-pid="${p.id}" aria-label="Eintrag löschen">×</button>
       </li>`;
@@ -123,18 +130,13 @@ const EK_BEIKOST = [
 ];
 
 function heuteTab() {
-  return { titel: 'Heute', html: heuteHtml() };
+  return { titel: 'Was gibt es?', html: `<div class="seg"><button data-act="heute-teil" data-wert="heute" class="${heuteTeil === 'heute' ? 'an' : ''}">Heute</button><button data-act="heute-teil" data-wert="woche" class="${heuteTeil === 'woche' ? 'an' : ''}">Woche</button></div>${heuteTeil === 'woche' ? wocheHtml() : heuteHtml()}` };
 }
 
-const heuteYmd = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
 function heuteHtml() {
-  const r0 = S.plan && S.plan.datum === heuteYmd() ? rezept(S.plan.rid) : null;
-  const planKarte = r0 ? `<div class="card plan"><h3>Heute geplant</h3>
-    <p><strong>${esc(r0.titel)}</strong> · ${esc((EK_MAHLZEITEN.find(m => m[0] === S.plan.mahl) || [])[1] || '')}</p>
-    <p class="hinweis">Eingeplant von ${esc(S.plan.von)}, ${datum(S.plan.at)}</p>
-    <div class="knopfreihe"><button class="ghost" data-act="rezept" data-id="${r0.id}">Rezept ansehen</button>
-    <button class="ghost klein gefahr" data-act="heute-plan-loeschen">Entfernen</button></div></div>` : '';
+  const heutePlan = planTag(heuteYmd());
+  const planKarte = heutePlan.length ? `<div class="card plan"><h3>Heute geplant</h3>${heutePlan.map(x => planZeile(heuteYmd(), x)).join('')}</div>` : '';
   const kinder = S.personen.filter(p => p.art === 'Kind');
   const juengstes = kinder.length ? Math.min(...kinder.map(kindMonate)) : null;
   const mahl = `<div class="chips mahlzeit" role="group" aria-label="Mahlzeit">${EK_MAHLZEITEN.map(([k, l]) =>
@@ -196,9 +198,9 @@ function ekVorschlaege() {
   return S.rezepte
     .filter(r => !(r.mahl && r.mahl.length) || r.mahl.includes(heuteMahl))
     .map(r => {
-      const zeilen = (r.zutaten || '').split('\n').map(z => z.trim()).filter(Boolean);
-      const hab = zeilen.filter(z => vorrat.some(v => z.toLowerCase().includes(v)));
-      const fehlt = zeilen.filter(z => !hab.includes(z));
+      const zeilen = (r.zutaten || '').split('\n').map(z => z.trim()).filter(z => z && !/:$/.test(z));
+      const hab = zeilen.filter(z => vorrat.some(v => passtZu(v, z)));
+      const fehlt = zeilen.filter(z => !hab.includes(z)).map(z => zutatName(z, true));
       return { r, hab, fehlt, n: zeilen.length };
     })
     .sort((a, b) => b.hab.length - a.hab.length || a.r.titel.localeCompare(b.r.titel, 'de'));
@@ -228,6 +230,7 @@ function gruppeBeitretenDialog() {
 }
 
 /* ---------- Ereignisse ---------- */
+/* Wochenplan: heute-teil, plan-… (Ansichten in woche.js) */
 function ekListe(lid) { return S.einkauf.find(l => l.id === lid); }
 
 document.addEventListener('click', e => {
@@ -266,10 +269,8 @@ document.addEventListener('click', e => {
       break;
     }
     case 'heute-kochen': {
-      S.plan = { datum: heuteYmd(), mahl: heuteMahl, rid: id, von: autorName(), at: jetzt() };
-      speichern(); render(); toast('Für heute eingeplant.'); break;
+      planDazu(heuteYmd(), { rid: id, mahl: heuteMahl }); window.scrollTo({ top: 0, behavior: 'smooth' }); render(); toast('Für heute eingeplant.'); break;
     }
-    case 'heute-plan-loeschen': S.plan = null; speichern(); render(); break;
     case 'ek-liste-neu': {
       const urlaub = t.dataset.typ === 'urlaub';
       const name = (prompt(urlaub ? 'Name der Urlaubsliste (z. B. Ostsee Juli)' : 'Name der Liste', urlaub ? '' : 'Wocheneinkauf') || '').trim();
@@ -280,7 +281,9 @@ document.addEventListener('click', e => {
     }
     case 'ek-liste-loeschen': {
       if (!l || !confirm(`Liste „${l.name}“ löschen?`)) break;
-      S.einkauf = S.einkauf.filter(x => x.id !== lid); speichern(); render(); break;
+      const pos = S.einkauf.indexOf(l);
+      S.einkauf = S.einkauf.filter(x => x.id !== lid); speichern(); render();
+      toast('Liste gelöscht', 'Rückgängig', () => { S.einkauf.splice(Math.min(pos, S.einkauf.length), 0, l); speichern(); render(); }); break;
     }
     case 'ek-urlaub': {
       if (!l) break;
@@ -306,7 +309,9 @@ document.addEventListener('click', e => {
     case 'ek-check': {
       const p = l && l.punkte.find(x => x.id === pid); if (!p) break;
       p.an = !p.an;
-      if (p.an) vorratAdd(p.text);
+      const name = zutatName(p.name || p.text);
+      if (p.an) { if (!S.vorrat.some(v => v.toLowerCase() === name.toLowerCase())) { vorratAdd(name); p.neu = true; } }
+      else if (p.neu) { S.vorrat = S.vorrat.filter(v => v !== name); delete p.neu; }   // versehentlich abgehakt
       speichern(); render(); break;
     }
     case 'ek-menge': {
@@ -323,6 +328,7 @@ document.addEventListener('click', e => {
       if (!l) break;
       l.punkte = l.punkte.filter(x => !x.an); speichern(); render(); break;
     }
+    case 'heute-teil': heuteTeil = t.dataset.wert; richtung = 'tab'; render(); break;
     case 'heute-mahl': heuteMahl = t.dataset.wert; render(); break;
     case 'heute-person': {
       S.personen.push({ id: uid(), art: t.dataset.art }); speichern(); render(); break;

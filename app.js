@@ -89,6 +89,7 @@ let tab = 'geraete';
 let view = null;          /* null = Reiter-Ansicht, sonst {name, id, geraet, importId} */
 let stapel = [];          /* Verlauf für Zurück */
 let suche = '';
+const portion = {};       /* gewählte Portionen je Rezept, nur für die Ansicht, nichts wird am Rezept geändert */
 
 const geraet = id => S.geraete.find(g => g.id === id);
 const rezept = id => S.rezepte.find(r => r.id === id);
@@ -129,6 +130,8 @@ function ansicht(v) {
   if (v.name === 'rezept') return rezeptAnsicht(v.id);
   if (v.name === 'ideen-geraet') return ideenGeraetAnsicht(v.id);
   if (v.name === 'idee') return ideeAnsicht(v);
+  if (v.name === 'plan-neu') return planNeuAnsicht(v);
+  if (v.name === 'plan-einkauf') return planEinkaufAnsicht(v);
   return editAnsicht(v);
 }
 
@@ -220,13 +223,37 @@ function ideeAnsicht(v) {
   return { titel: v.titel, html: `
     <div class="topbar"><button class="zur" data-act="zurueck">‹ Zurück</button></div>
     <div class="chips"><span class="chip">${esc(g.name)}</span></div>
-    ${e ? `<p class="hinweis">⏱ ${esc(e.zeit)} · Für ${esc(e.portionen)}</p>
-    <section class="card"><h3>Zutaten</h3><div class="text">${e.zutaten.split('\n').map(z => esc(z)).join('<br>')}</div></section>
+    ${e ? `<p class="meta">⏱ ${esc(e.zeit)} · Für ${esc(e.portionen)}</p>
+    ${zutatenKarte('i:' + v.geraet + ':' + v.titel, e.zutaten, e.portionen, '')}
     <section class="card"><h3>Zubereitung</h3><ol class="schritte">${schritte}</ol></section>
     <button class="primary" data-act="idee-uebernehmen" data-id="${esc(v.geraet)}" data-titel="${esc(v.titel)}">Als eigenes Rezept übernehmen</button>
     <p class="hinweis">Danach kannst du es anpassen, z. B. Mengen ändern.</p>`
       : `<p class="hinweis">Zu dieser Idee gibt es noch kein Rezept. Du kannst sie trotzdem als eigenes Rezept anlegen.</p>
     <button class="primary" data-act="idee-uebernehmen" data-id="${esc(v.geraet)}" data-titel="${esc(v.titel)}">Als eigenes Rezept anlegen</button>`}` };
+}
+
+/* ---------- Zutaten mit Portionen-Rechner ---------- */
+function portionWahl(key, basis) { return portion[key] || basis || 1; }
+function zutatenKarte(key, zutaten, portionen, hand) {
+  const zeilen = String(zutaten || '').split('\n').map(z => z.trim()).filter(Boolean);
+  if (!zeilen.length) return `<section class="card"><h3>Zutaten</h3><p class="hinweis">Noch keine Zutaten eingetragen.</p></section>`;
+  const basis = portionenZahl(portionen), wahl = portionWahl(key, basis), f = wahl / (basis || 1);
+  const rechenbar = zeilen.some(z => mengeLesen(z));
+  const wort = basis ? portionenWort(portionen) || (wahl === 1 ? 'Portion' : 'Portionen') : 'fache Menge';
+  const einzahl = { Portionen: 'Portion', 'Gläser': 'Glas', Tassen: 'Tasse', Brote: 'Brot' }, mehrzahl = { Portion: 'Portionen', Glas: 'Gläser', Tasse: 'Tassen', Brot: 'Brote', Person: 'Personen' };
+  const w = wahl === 1 ? einzahl[wort] || wort : mehrzahl[wort] || wort;
+  return `<section class="card zutaten"><h3>Zutaten</h3>
+    ${rechenbar ? `<div class="portion" data-key="${esc(key)}" data-basis="${basis}"><button data-act="portion" data-um="-1" aria-label="Weniger"${wahl <= (basis ? 1 : 0.5) ? ' disabled' : ''}>−</button>
+      <output aria-live="polite"><b>${zahlText(wahl, '')}</b> ${esc(w)}</output><button data-act="portion" data-um="1" aria-label="Mehr">+</button></div>` : ''}
+    <ul class="zliste${hand}">${zeilen.map(z => { const t = zeileRechnen(z, f); return /:\s*$/.test(z) ? `<li class="zkopf">${esc(z)}</li>` : `<li><b>${esc(t.menge)}</b><span>${esc(t.text)}</span></li>`; }).join('')}</ul>
+    ${f !== 1 ? `<p class="hinweis">Umgerechnet von ${esc(basis ? portionen : 'einfacher Menge')}. Garzeiten und Mengen im Text unten bleiben gleich. <button class="link" data-act="portion" data-um="0">Zurücksetzen</button></p>` : ''}</section>`;
+}
+/* Mehrere Zeilen ohne eigene Nummern werden zu nummerierten Schritten */
+function schritteHtml(text, hand) {
+  const z = String(text || '').split('\n').map(s => s.trim()).filter(Boolean);
+  if (!z.length) return '<p class="hinweis">Noch nichts eingetragen.</p>';
+  if (z.length < 2) return `<div class="text${hand}">${esc(z[0])}</div>`;
+  return `<ol class="schritte${hand}">${z.map(s => `<li>${esc(s.replace(/^(?:\d+[.)]|[-•*–])\s+/, ''))}</li>`).join('')}</ol>`;
 }
 
 /* ---------- Rezept ansehen ---------- */
@@ -247,15 +274,16 @@ function rezeptAnsicht(id) {
     <h2 class="rkopf${hand}">${esc(r.titel)}</h2>
     <div class="chips">${chips}</div>
     ${meta ? `<p class="meta">${meta}</p>` : ''}
-    <section class="card"><h3>Zutaten</h3><div class="text${hand}">${esc(r.zutaten).replace(/\n/g, '<br>') || '–'}</div></section>
-    <section class="card"><h3>Zubereitung</h3><div class="text${hand}">${esc(r.schritte).replace(/\n/g, '<br>') || '–'}</div></section>
+    ${zutatenKarte(r.id, r.zutaten, r.portionen, hand)}
+    <section class="card"><h3>Zubereitung</h3>${schritteHtml(r.schritte, hand)}</section>
+    <button class="ghost voll" data-act="plan-aus-rezept" data-id="${r.id}">In den Wochenplan</button>
     <section class="card"><h3>Fotos vom Gericht</h3>${fotos ? `<div class="fotos">${fotos}</div>` : ''}
       <button class="ghost" data-act="foto-hinzu" data-id="${r.id}">+ Foto hinzufügen</button></section>
     <section class="card"><h3>Notizen</h3>${notizen}
       <textarea id="neue-notiz" class="${hand.trim()}" rows="2" placeholder="Eigene Notiz zum Rezept …"></textarea>
       <button class="primary" data-act="notiz-speichern" data-id="${r.id}">Notiz hinzufügen</button></section>
     <div class="knopfreihe"><button class="ghost gefahr" data-act="rezept-loeschen" data-id="${r.id}">Rezept löschen</button></div>
-    <input type="file" id="foto-datei" accept="image/*" capture="environment" hidden>` };
+    <input type="file" id="foto-datei" accept="image/*" hidden>` };
 }
 
 /* ---------- Rezept anlegen / bearbeiten / Screenshot übertragen ---------- */
@@ -382,6 +410,12 @@ document.addEventListener('click', e => {
     case 'ideen-geraet': gehe({ name: 'ideen-geraet', id }); break;
     case 'idee-rezept': gehe({ name: 'idee', geraet: id, titel: t.dataset.titel }); break;
     case 'idee-uebernehmen': gehe({ name: 'edit', geraet: id, titel: t.dataset.titel, vorlage: ideeRezept(id, t.dataset.titel) }); break;
+    case 'portion': {
+      const b = t.closest('.zutaten').querySelector('.portion'), key = b.dataset.key, basis = Number(b.dataset.basis), um = Number(t.dataset.um);
+      const alt = portionWahl(key, basis), schritt = basis ? 1 : 0.5;
+      if (!um) delete portion[key]; else portion[key] = Math.min(99, Math.max(schritt, um > 0 ? Math.floor(alt / schritt + 1e-9) * schritt + schritt : Math.ceil(alt / schritt - 1e-9) * schritt - schritt));
+      render(); document.querySelector('.zliste')?.classList.add('neu'); break;
+    }
     case 'chip': {
       t.classList.toggle('an');
       t.setAttribute('aria-pressed', t.classList.contains('an'));

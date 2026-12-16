@@ -79,3 +79,10 @@ Stand: 16.12.2026 (Ideen mit vollständigen Rezepten; Kind mit Geburtsdatum; Nam
 - Offen: Bei gleichzeitiger Bearbeitung gewinnt der letzte Stand.
 
 - Version 9 (14.12.2026): Gruppenliste unter Mehr neu formatiert (Name, Code, Aktionen nebeneinander statt gestapelt).
+
+## Änderung 17.12.2026 (SW v13)
+- `mengen.js`: liest Zutatenzeilen, rechnet Portionen um, zählt gleiche Zutaten zusammen. Geprüft an allen 4521 Zutatenzeilen der 700 Ideen ohne Ausreißer. Warum ohne Änderung am Rezept: Die gewählte Portionszahl gilt nur für die Ansicht, das Original bleibt.
+- `woche.js`: Wochenplan unter „Heute“ → „Woche“ und „Einkaufsliste füllen“. Was im Vorrat steht, sowie Salz, Pfeffer und Wasser sind nicht vorausgewählt. Erneutes Füllen ersetzt nur offene Einträge derselben Woche.
+- Daten: neu `S.woche`, der alte Tagesplan `S.plan` wird beim Laden übernommen. Einträge älter als 60 Tage fallen weg.
+- Behoben: Vorrat „Ei“ passte auf „Reis“; Kästchen standen über statt neben dem Text; Fotos gingen nur über die Kamera, nicht aus der Mediathek; versehentlich Abgehaktes blieb im Vorrat; gelöschte Listen lassen sich zurückholen.
+- Offen: Test auf dem iPhone. Garzeiten im Text rechnen bewusst nicht mit, weil sie nicht einfach mitwachsen.
