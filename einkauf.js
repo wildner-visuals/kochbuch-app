@@ -3,6 +3,7 @@
    Arbeitet mit den Daten aus app.js (S, speichern, render, uid, esc, toast). */
 
 let heuteMahl = 'mittag';
+let kindFormOffen = false;
 
 /* Fehlende Felder für ältere Datenstände ergänzen (wird beim Laden und Importieren aufgerufen). */
 function ekErgaenzen(d) {
@@ -14,7 +15,17 @@ function ekErgaenzen(d) {
 }
 
 const zahl = x => (Math.round(x * 100) / 100).toLocaleString('de-DE');
-const kindAlter = m => m < 12 ? m + ' Monate' : Math.floor(m / 12) + ' Jahre' + (m % 12 ? ' und ' + (m % 12) + ' Monate' : '');
+/* Alter aus dem Geburtsdatum. Unter 2 Jahren in Monaten (wichtig für Beikost), danach nur in Jahren. */
+const kindMonate = p => {
+  if (!p.geburt) return p.monate || 0;
+  const g = new Date(p.geburt + 'T00:00:00'), h = new Date();
+  let m = (h.getFullYear() - g.getFullYear()) * 12 + (h.getMonth() - g.getMonth());
+  if (h.getDate() < g.getDate()) m--;
+  return Math.max(0, m);
+};
+const kindAlter = m => m < 24 ? m + ' Monate' : Math.floor(m / 12) + ' Jahre';
+const isoLokal = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const kindGrenzen = () => { const h = new Date(); return { max: isoLokal(h), min: isoLokal(new Date(h.getFullYear() - 18, h.getMonth(), h.getDate())) }; };
 const ekIstUrlaub = l => l.typ === 'urlaub';
 
 /* Vorrat: was gerade zu Hause ist. Wird beim Abhaken auf der Liste ergänzt. */
@@ -125,19 +136,20 @@ function heuteHtml() {
     <div class="knopfreihe"><button class="ghost" data-act="rezept" data-id="${r0.id}">Rezept ansehen</button>
     <button class="ghost klein gefahr" data-act="heute-plan-loeschen">Entfernen</button></div></div>` : '';
   const kinder = S.personen.filter(p => p.art === 'Kind');
-  const juengstes = kinder.length ? Math.min(...kinder.map(k => k.monate)) : null;
+  const juengstes = kinder.length ? Math.min(...kinder.map(kindMonate)) : null;
   const mahl = `<div class="chips mahlzeit" role="group" aria-label="Mahlzeit">${EK_MAHLZEITEN.map(([k, l]) =>
     `<button type="button" class="chip${heuteMahl === k ? ' an' : ''}" data-act="heute-mahl" data-wert="${k}" aria-pressed="${heuteMahl === k}">${l}</button>`).join('')}</div>`;
 
-  const personen = S.personen.map(p => `<li class="ekp"><span class="ptext">${p.art === 'Kind' ? 'Kind · ' + kindAlter(p.monate) : esc(p.art)}</span>
+  const personen = S.personen.map(p => `<li class="ekp"><span class="ptext">${p.art === 'Kind' ? 'Kind · ' + kindAlter(kindMonate(p)) : esc(p.art)}</span>
     <button class="x" data-act="heute-person-loeschen" data-id="${p.id}" aria-label="Person entfernen">×</button></li>`).join('');
   const personenKarte = `<div class="card"><h3>Wer isst mit?</h3>
     ${personen ? `<ul class="liste ekl">${personen}</ul>` : '<p class="hinweis">Noch niemand eingetragen.</p>'}
     <div class="knopfreihe">
       <button class="ghost" data-act="heute-person" data-art="Frau">+ Frau</button>
       <button class="ghost" data-act="heute-person" data-art="Mann">+ Mann</button>
-      <button class="ghost" data-act="heute-person" data-art="Kind">+ Kind</button>
-    </div></div>`;
+      <button class="ghost" data-act="heute-kind-form" aria-expanded="${kindFormOffen}">+ Kind</button>
+    </div>${kindFormOffen ? `<div class="kindform"><label>Geburtsdatum<input id="heute-geb-in" type="date" min="${kindGrenzen().min}" max="${kindGrenzen().max}"></label>
+      <button class="ghost klein" data-act="heute-kind-speichern">Hinzufügen</button></div>` : ''}</div>`;
 
   let kindHinweis = '';
   let beikost = '';
@@ -313,15 +325,16 @@ document.addEventListener('click', e => {
     }
     case 'heute-mahl': heuteMahl = t.dataset.wert; render(); break;
     case 'heute-person': {
-      const art = t.dataset.art;
-      if (art === 'Kind') {
-        const m = parseInt(prompt('Wie alt ist das Kind? Alter in Monaten (z. B. 10)'), 10);
-        if (!(m >= 0 && m <= 216)) { toast('Bitte das Alter in Monaten angeben (0 bis 216).'); break; }
-        S.personen.push({ id: uid(), art, monate: m });
-      } else {
-        S.personen.push({ id: uid(), art });
-      }
-      speichern(); render(); break;
+      S.personen.push({ id: uid(), art: t.dataset.art }); speichern(); render(); break;
+    }
+    case 'heute-kind-form': { kindFormOffen = !kindFormOffen; render(); break; }
+    case 'heute-kind-speichern': {
+      const g = ((document.getElementById('heute-geb-in') || {}).value || '').trim();
+      const d = new Date(g + 'T00:00:00');
+      const { min, max } = kindGrenzen();
+      if (!g || isNaN(d)) { toast('Bitte das Geburtsdatum wählen.'); break; }
+      if (g > max || g < min) { toast('Bitte ein Geburtsdatum der letzten 18 Jahre wählen.'); break; }
+      S.personen.push({ id: uid(), art: 'Kind', geburt: g }); kindFormOffen = false; speichern(); render(); break;
     }
     case 'heute-person-loeschen': {
       S.personen = S.personen.filter(x => x.id !== id); speichern(); render(); break;

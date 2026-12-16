@@ -128,6 +128,7 @@ function ansicht(v) {
   if (v.name === 'geraet') return geraetAnsicht(v.id);
   if (v.name === 'rezept') return rezeptAnsicht(v.id);
   if (v.name === 'ideen-geraet') return ideenGeraetAnsicht(v.id);
+  if (v.name === 'idee') return ideeAnsicht(v);
   return editAnsicht(v);
 }
 
@@ -186,7 +187,7 @@ function ideenListe() {
   const offen = S.geraete.filter(g => !IDEEN[g.id]).map(g => g.name);
   const hinweis = offen.length ? `<p class="hinweis"><strong>Offen:</strong> Für ${esc(offen.join(', '))} fehlen noch Ideen. Bei der nächsten Support-Abfrage mit Claude nachreichen.</p>` : '';
   return `${hinweis}<div class="raster">${karten}</div>
-    <p class="hinweis">Gerät wählen, dann gibt es Rezeptideen dafür. Ein Tipp auf eine Idee legt ein neues Rezept mit diesem Gerät an.</p>`;
+    <p class="hinweis">Gerät wählen, dann gibt es Rezeptideen dafür. Ein Tipp auf eine Idee zeigt das ganze Rezept. Mit einem Knopf übernimmst du es in deine Rezepte.</p>`;
 }
 
 function ideenGeraetAnsicht(id) {
@@ -198,6 +199,34 @@ function ideenGeraetAnsicht(id) {
   return { titel: 'Ideen: ' + g.name, html: `
     <div class="topbar"><button class="zur" data-act="zurueck">‹ Zurück</button></div>
     ${liste.length ? `<ul class="liste">${zeilen}</ul>` : `<p class="hinweis">Für ${esc(g.name)} gibt es noch keine Ideen.</p>`}` };
+}
+
+/* Vollständiges Rezept zu einer Idee (aus ideen-rezepte-*.js). Liefert null, wenn es keins gibt. */
+function ideeRezept(gid, titel) {
+  const e = ((window.IDEEN_REZEPTE || {})[gid] || {})[titel];
+  if (!e) return null;
+  return {
+    zutaten: e[0].split(';').map(s => s.trim()).filter(Boolean).join('\n'),
+    schritte: e[1].split('|').flatMap(t => t.split(/(?<=[a-zäöüß0-9)]{2}\.)\s+(?=[A-ZÄÖÜ])/)).map(s => s.trim()).filter(Boolean).join('\n'),
+    zeit: e[2], portionen: e[3],
+  };
+}
+
+function ideeAnsicht(v) {
+  const g = geraet(v.geraet);
+  const e = ideeRezept(v.geraet, v.titel);
+  if (!g) { view = null; return tabAnsicht(); }
+  const schritte = e ? e.schritte.split('\n').map(s => `<li>${esc(s)}</li>`).join('') : '';
+  return { titel: v.titel, html: `
+    <div class="topbar"><button class="zur" data-act="zurueck">‹ Zurück</button></div>
+    <div class="chips"><span class="chip">${esc(g.name)}</span></div>
+    ${e ? `<p class="hinweis">⏱ ${esc(e.zeit)} · Für ${esc(e.portionen)}</p>
+    <section class="card"><h3>Zutaten</h3><div class="text">${e.zutaten.split('\n').map(z => esc(z)).join('<br>')}</div></section>
+    <section class="card"><h3>Zubereitung</h3><ol class="schritte">${schritte}</ol></section>
+    <button class="primary" data-act="idee-uebernehmen" data-id="${esc(v.geraet)}" data-titel="${esc(v.titel)}">Als eigenes Rezept übernehmen</button>
+    <p class="hinweis">Danach kannst du es anpassen, z. B. Mengen ändern.</p>`
+      : `<p class="hinweis">Zu dieser Idee gibt es noch kein Rezept. Du kannst sie trotzdem als eigenes Rezept anlegen.</p>
+    <button class="primary" data-act="idee-uebernehmen" data-id="${esc(v.geraet)}" data-titel="${esc(v.titel)}">Als eigenes Rezept anlegen</button>`}` };
 }
 
 /* ---------- Rezept ansehen ---------- */
@@ -233,7 +262,8 @@ function rezeptAnsicht(id) {
 function editAnsicht(v) {
   const r = v.id ? rezept(v.id) : null;
   const im = v.importId ? S.importe.find(i => i.id === v.importId) : null;
-  const werte = r || { titel: v.titel || '', zeit: '', portionen: '', zutaten: '', schritte: '', geraete: v.geraet ? [v.geraet] : [] };
+  const vo = v.vorlage || {};
+  const werte = r || { titel: v.titel || '', zeit: vo.zeit || '', portionen: vo.portionen || '', zutaten: vo.zutaten || '', schritte: vo.schritte || '', geraete: v.geraet ? [v.geraet] : [] };
   const hand = S.einstellungen.schrift === 'hand' ? ' hand' : '';
   const chips = S.geraete.map(g => {
     const an = werte.geraete.includes(g.id);
@@ -350,7 +380,8 @@ document.addEventListener('click', e => {
     case 'rezept-neu': gehe({ name: 'edit', geraet: t.dataset.geraet || null }); break;
     case 'rezept-bearbeiten': gehe({ name: 'edit', id }); break;
     case 'ideen-geraet': gehe({ name: 'ideen-geraet', id }); break;
-    case 'idee-rezept': gehe({ name: 'edit', geraet: id, titel: t.dataset.titel }); break;
+    case 'idee-rezept': gehe({ name: 'idee', geraet: id, titel: t.dataset.titel }); break;
+    case 'idee-uebernehmen': gehe({ name: 'edit', geraet: id, titel: t.dataset.titel, vorlage: ideeRezept(id, t.dataset.titel) }); break;
     case 'chip': {
       t.classList.toggle('an');
       t.setAttribute('aria-pressed', t.classList.contains('an'));

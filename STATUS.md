@@ -1,6 +1,15 @@
 # Status: Kochbuch-App
 
-Stand: 15.12.2026 (Gruppen mit Gruppencode statt Konten; Gruppe umbenennen und in der Cloud löschen; SW v11)
+Stand: 16.12.2026 (Ideen mit vollständigen Rezepten; Kind mit Geburtsdatum; Namensliste repariert; SW v12)
+
+## Änderung 16.12.2026 (SW v12)
+- Reiter Ideen: Jede der 700 Ideen (7 Geräte × 100) hat jetzt ein vollständiges Rezept mit Zutaten, Zubereitung, Zeit und Portionen. Ein Tipp zeigt das Rezept, „Als eigenes Rezept übernehmen“ legt es mit allen Angaben als Rezept an. Dateien `ideen-rezepte-airfryer.js`, `-pfanne.js`, `-topf.js`, `-backofen.js`, `-milch.js`, `-duerr.js`, `-mixer.js`. Schlüssel = exakter Titel aus `ideen.js`. Geprüft: je 100 Titel, keine fehlend, keine überzählig.
+- Warum: Julius wollte bei einer Idee das ganze Rezept sehen, nicht nur den Titel. Die Rezepte sind aus allgemeinem Kochwissen geschrieben, nicht aus Herstellerbüchern. Mengen und Zeiten sind übliche Richtwerte; beim ersten Nachkochen prüfen.
+- Offen bleibt: Die Rezepte sind nicht gegen Quellen gegengeprüft. Einzelne Ideen sind eher Grundrezepte (z. B. Butter, Mandelmehl) oder Hinweise (Milchmaschine kann keine Butter; Jerky vorher durcherhitzen).
+- Wer isst mit: Kinder mit Geburtsdatum statt Monatsfeld (Rad-Auswahl über das Datumsfeld). Unter 2 Jahren in Monaten (Beikost-Regel), danach in Jahren. Alte Einträge mit Monatsangabe bleiben gültig.
+- Namensliste: Der Knopf „×“ hat die ganze Zeile belegt und den Namen zu einer schmalen Spalte gedrückt. Jetzt hat der Knopf eine eigene Breite. Nur über Code geprüft, nicht auf dem Handy gesehen.
+- Neuigkeiten-Fenster (`NEWS_ID` 2026-12-16-ideen-rezepte) aktualisiert.
+- Offen: Im Browser nicht durchgeklickt (Vorschau hat keinen Speicher). Logik-Tests bestanden. Bitte auf dem Handy kurz prüfen.
 
 ## Änderung 15.12.2026 (SW v10, Datenbank `kb`)
 - Supabase „Privat“: neue Funktionen `kb_rename(p_id, p_code, p_name)` und `kb_delete(p_id, p_code)` (SECURITY DEFINER, Prüfung über den Gruppencode, wie die anderen `kb_*`-Funktionen). Migration `kochbuch_gruppe_loeschen_umbenennen`. Getestet: falscher Code wird abgewiesen, Umbenennen und Löschen geprüft.

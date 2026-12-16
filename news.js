@@ -1,15 +1,12 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-12-14-gruppen';
+  const NEWS_ID = '2026-12-16-ideen-rezepte';
   const TITLE = 'Neu im Kochbuch';
   const NEWS = [
-    ['Gruppen statt Konten:', 'Beim ersten Öffnen eine Gruppe erstellen oder mit Gruppencode beitreten. Ihr landet danach immer in eurer Gruppe. Für Urlaube neue Gruppen anlegen.'],
-    ['Einkauf:', 'Einkaufsliste zum Abhaken und Urlaubsliste mit Personen und Tagen. Abgehakte Sachen landen im Vorrat zu Hause.'],
-    ['Heute:', 'Wer isst mit (Frau, Mann, Kind mit Alter in Monaten) und welche Mahlzeit. Rezepte passen sich an, was zu Hause ist. Für Kinder gibt es Beikost-Ideen.'],
-    ['Neues Gesicht:', 'Kopfbild auf der Startseite, Linien-Symbole für jedes Gerät und in der Leiste unten, eigenes App-Symbol mit Kochtopf.'],
-    ['Weiche Wege:', 'Rezepte gleiten seitlich herein und zurück, Listen erscheinen gestaffelt, Knöpfe geben beim Tippen nach.'],
-    ['Rückgängig:', 'Gelöschte Rezepte, Notizen und Fotos holst du ein paar Sekunden lang zurück. Strg/⌘ + Enter speichert Notizen und Rezepte.'],
+    ['Ideen mit ganzem Rezept:', 'Bei jedem Gerät stehen 100 Ideen. Ein Tipp zeigt das vollständige Rezept mit Zutaten und Zubereitung. Mit „Als eigenes Rezept übernehmen“ landet es in deinen Rezepten und lässt sich anpassen.'],
+    ['Wer isst mit:', 'Kinder trägst du jetzt mit Geburtsdatum ein. Unter 2 Jahren zählt die App in Monaten, danach in Jahren.'],
+    ['Liste:', 'Die Knöpfe zum Entfernen von Personen sind wieder richtig breit und die Namen lesbar.'],
   ];
   const KEY = 'kochbuch.news';
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }
