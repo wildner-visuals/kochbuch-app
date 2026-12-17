@@ -1,6 +1,11 @@
 # Status: Kochbuch-App
 
-Stand: 17.12.2026 (Rezeptsammlung mit 3021 Gerichten; Suche mit Wortteilen; SW v65)
+Stand: 17.12.2026 (Rezeptsammlung mit 3021 Gerichten; Suche mit Wortteilen; Einkauf-Zettel lesbar; SW v66)
+
+## Änderung 17.12.2026 (SW v66)
+- Einkaufsliste (Zettel): Die Zeilen lagen auf einer dunklen Kartenfläche, dunkle Schrift war kaum lesbar. Jetzt liegen sie direkt auf dem Papier. Dateien `style.css` (Block „Zettel“), `einkauf.js` (`ekListenHtml`).
+- Herkunft (z. B. „Tempeh-Fladen“) steht nicht mehr bei jedem Eintrag, sondern als Zwischenüberschrift, wenn sie wechselt. Eingetragen wird nichts anders, die Daten bleiben gleich.
+- Offen: Die Mengen-Sicht auf der Urlaubsliste ist nicht angepasst. Sie nutzt weiter den Zettel-Stil.
 
 ## Änderung 16.12.2026 (SW v12)
 - Reiter Ideen: Jede der 700 Ideen (7 Geräte × 100) hat jetzt ein vollständiges Rezept mit Zutaten, Zubereitung, Zeit und Portionen. Ein Tipp zeigt das Rezept, „Als eigenes Rezept übernehmen“ legt es mit allen Angaben als Rezept an. Dateien `ideen-rezepte-airfryer.js`, `-pfanne.js`, `-topf.js`, `-backofen.js`, `-milch.js`, `-duerr.js`, `-mixer.js`. Schlüssel = exakter Titel aus `ideen.js`. Geprüft: je 100 Titel, keine fehlend, keine überzählig.

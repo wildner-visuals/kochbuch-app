@@ -77,12 +77,16 @@ function ekListenHtml() {
   const listen = S.einkauf.map(l => {
     const urlaub = ekIstUrlaub(l);
     const kopf = urlaub ? `Urlaub · ${l.personen} Personen · ${l.tage} Tage` : `${l.punkte.length} ${l.punkte.length === 1 ? 'Eintrag' : 'Einträge'}`;
+    /* Herkunft (p.fuer, z. B. Rezeptname) als Zwischenüberschrift, nur wenn sie wechselt */
+    let zuletzt = null;
     const zeilen = l.punkte.map(p => {
+      const kopf = p.fuer && p.fuer !== zuletzt ? `<li class="ekgruppe">${esc(p.fuer)}</li>` : '';
+      zuletzt = p.fuer || null;
       const gesamt = urlaub && p.menge ? `<span class="pmenge">${zahl(p.menge * l.personen * l.tage)} gesamt</span>` : '';
-      return `<li class="ekp">
+      return `${kopf}<li class="ekp">
         <button class="ekcheck${p.an ? ' an' : ''}" data-act="ek-check" data-lid="${l.id}" data-pid="${p.id}" aria-pressed="${p.an}">
           <span class="box" aria-hidden="true">${p.an ? '✓' : ''}</span>
-          <span class="ptext${p.an ? ' aus' : ''}">${esc(p.text)}${p.fuer ? `<small>${esc(p.fuer)}</small>` : ''}</span>${gesamt}</button>
+          <span class="ptext${p.an ? ' aus' : ''}">${esc(p.text)}</span>${gesamt}</button>
         ${urlaub ? `<button class="ghost klein" data-act="ek-menge" data-lid="${l.id}" data-pid="${p.id}" aria-label="Menge je Person und Tag">Menge</button>` : ''}
         <button class="x" data-act="ek-punkt-loeschen" data-lid="${l.id}" data-pid="${p.id}" aria-label="Eintrag löschen">×</button>
       </li>`;

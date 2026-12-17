@@ -281,3 +281,12 @@ span.chip { display: inline-flex; align-items: center; min-height: 34px; padding
 .ekliste.zettel .ekcheck.an .box { background: #5f8a4a; border-color: #5f8a4a; }
 .ekliste.zettel .ekcheck.an .ptext.aus { color: #8a9a7a; }
 .ekliste.zettel .ekp, .ekliste.zettel .liste li { border-bottom: 0; }
+/* Zettel: Liste liegt direkt auf dem Papier (keine dunkle Kartenfläche mehr), Trennung über die Linien */
+.ekliste.zettel .liste { background: transparent; border: 0; border-radius: 0; overflow: visible; margin: 4px 0 0; }
+.ekliste.zettel .liste li + li, .ekliste.zettel .ekp + .ekp { border-top: 0; }
+.ekliste.zettel .ekp { min-height: 56px; }
+.ekliste.zettel .ekp .x { color: #7a5c3e; }
+.ekliste.zettel .ekcheck { padding: 10px 6px 10px 4px; }
+.ekliste.zettel .ekgruppe { list-style: none; font-family: "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive; font-size: 17px; font-weight: 700; color: #3f6b34; padding: 14px 4px 2px; }
+.ekliste.zettel .ekgruppe:first-child { padding-top: 6px; }
+.ekliste.zettel .ekadd input { background: #fffdf3; border-color: #c4d3b2; color: #2e3a26; }
