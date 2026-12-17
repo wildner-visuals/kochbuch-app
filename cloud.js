@@ -127,12 +127,16 @@
     location.reload();
   }
   /* modus: 'rezepte' = Rezepte und Geräte dieses Stands übernehmen, Einkauf leer; 'leer' = ganz neu. */
-  async function neuInApp(gname, modus) {
+  /* modus 'urlaub': eigene kurze Gruppe nur mit den Urlaubslisten aus „extra.einkauf“, ohne Rezepte und Plan. */
+  async function neuInApp(gname, modus, extra) {
     await sichern();
     let data = {};
     if (modus === 'rezepte') {
       const d = getJSON(KEY) || {};
       data = { geraete: d.geraete || [], rezepte: d.rezepte || [], einstellungen: d.einstellungen || { schrift: 'hand' }, importe: [], einkauf: [], vorrat: [], personen: [], plan: null };
+    }
+    if (modus === 'urlaub') {
+      data = { modus: 'urlaub', geraete: [], rezepte: [], importe: [], einstellungen: { schrift: 'hand' }, einkauf: (extra && extra.einkauf) || [], vorrat: [], personen: [], plan: null, woche: {} };
     }
     await gruppeNeu(name(), gname, data);
     location.reload();

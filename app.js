@@ -99,6 +99,10 @@ function gehe(v) { if (view) stapel.push(view); view = v; richtung = 'vor'; wind
 function zurueck() { view = stapel.pop() || null; richtung = 'zurueck'; window.scrollTo(0, 0); render(); }
 
 function render() {
+  /* Urlaubsgruppe: nur Einkauf (ihre Liste) und Mehr (Gruppen zum Wechseln) */
+  const urlaubModus = S.modus === 'urlaub';
+  document.body.classList.toggle('modus-urlaub', urlaubModus);
+  if (urlaubModus && tab !== 'einkauf' && tab !== 'mehr') tab = 'einkauf';
   document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   const { titel, html } = view ? ansicht(view) : tabAnsicht();
   document.getElementById('title').textContent = titel;
@@ -387,8 +391,8 @@ function mehrSeite() {
         <button class="${schrift === 'hand' ? 'primary' : 'ghost'}" data-act="schrift" data-wert="hand">Handschrift</button>
         <button class="${schrift === 'normal' ? 'primary' : 'ghost'}" data-act="schrift" data-wert="normal">Normal</button>
       </div></div>
-    <div class="card"><h3>Geräte</h3><p class="hinweis">Neue Geräte legst du an, bestehende änderst du im Gerät selbst (Umbenennen, Löschen).</p>
-      <button class="ghost" data-act="geraet-neu">+ Gerät anlegen</button></div>
+    ${S.modus === 'urlaub' ? '' : `<div class="card"><h3>Geräte</h3><p class="hinweis">Neue Geräte legst du an, bestehende änderst du im Gerät selbst (Umbenennen, Löschen).</p>
+      <button class="ghost" data-act="geraet-neu">+ Gerät anlegen</button></div>`}
     <div class="card"><h3>Backup</h3><p class="hinweis">Speicher belegt ca. ${kb} KB von rund 5000 KB.</p>
       <div class="knopfreihe">
         <button class="ghost" data-act="export">Exportieren</button>

@@ -1,6 +1,14 @@
 # Status: Kochbuch-App
 
-Stand: 17.12.2026 (Rezeptsammlung mit 3021 Gerichten; Suche mit Wortteilen; Einkauf-Zettel lesbar; SW v66)
+Stand: 17.12.2026 (Rezeptsammlung mit 3021 Gerichten; Suche mit Wortteilen; Urlaubsgruppe getrennt; SW v67)
+
+## Änderung 17.12.2026 (SW v67): Urlaubsgruppe
+- „+ Urlaubsliste“ öffnet ein Formular, das eine eigene Urlaubsgruppe anlegt (Vorschlag „Urlaub + Monat“). Bisherige Urlaublisten aus der Hauptgruppe ziehen dorthin um. Scheitert das Anlegen, bleiben sie in der Hauptgruppe.
+- Urlaubsgruppe: Datensatz mit `modus: 'urlaub'`. Dort sind nur die Tabs Einkauf und Mehr sichtbar. Rezepte, Plan, Ideen und Geräte liegen nicht in dieser Gruppe.
+- Teilen über den Gruppencode, Wechseln und Löschen über „Mehr → Gruppen“ wie bei allen Gruppen.
+- Dateien: `cloud.js` (`neuInApp` mit Modus „urlaub“), `einkauf.js` (Formular, `urlaubsgruppeAnlegen`), `app.js` (Modus in `render`), `style.css` (Tab-Leiste im Urlaubsmodus).
+- Entschieden nach Plan: Umzug automatisch, Vorschlagsname „Urlaub + Monat“ (frei änderbar). Nicht eingebaut: automatische Löschung der Urlaubsgruppe.
+- Nicht im Test: das Anlegen in der echten Cloud (Netz-Schritt). Im Browser nur mit Testdaten geprüft, ohne Gruppe in der Cloud anzulegen.
 
 ## Änderung 17.12.2026 (SW v66)
 - Einkaufsliste (Zettel): Die Zeilen lagen auf einer dunklen Kartenfläche, dunkle Schrift war kaum lesbar. Jetzt liegen sie direkt auf dem Papier. Dateien `style.css` (Block „Zettel“), `einkauf.js` (`ekListenHtml`).

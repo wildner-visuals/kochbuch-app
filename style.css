@@ -290,3 +290,6 @@ span.chip { display: inline-flex; align-items: center; min-height: 34px; padding
 .ekliste.zettel .ekgruppe { list-style: none; font-family: "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive; font-size: 17px; font-weight: 700; color: #3f6b34; padding: 14px 4px 2px; }
 .ekliste.zettel .ekgruppe:first-child { padding-top: 6px; }
 .ekliste.zettel .ekadd input { background: #fffdf3; border-color: #c4d3b2; color: #2e3a26; }
+/* Urlaubsgruppe: Tab-Leiste nur mit Einkauf und Mehr */
+.modus-urlaub .tabbar [data-tab="heute"], .modus-urlaub .tabbar [data-tab="geraete"], .modus-urlaub .tabbar [data-tab="rezepte"], .modus-urlaub .tabbar [data-tab="ideen"] { display: none; }
+.modus-urlaub .tabbar { justify-content: center; gap: 48px; }

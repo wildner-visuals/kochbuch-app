@@ -4,6 +4,7 @@
 
 let heuteMahl = 'mittag';
 let kindFormOffen = false;
+let urlaubFormOffen = false;
 const ymdVon = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 function heuteYmd() { return ymdVon(new Date()); }
 function ymdPlus(s, n) { const [y, m, t] = s.split('-').map(Number); return ymdVon(new Date(y, m - 1, t + n)); }
@@ -107,12 +108,42 @@ function ekListenHtml() {
       ${hatAbgehakt ? `<div class="knopfreihe"><button class="ghost klein" data-act="ek-leeren" data-lid="${l.id}">Abgehakte entfernen</button></div>` : ''}
     </section>`;
   }).join('');
+  /* Urlaubsgruppe: nur ihre Liste, keine Einkaufsliste und keine Vorräte. Hauptgruppe: Urlaubsliste bekommt eine eigene Gruppe. */
+  if (S.modus === 'urlaub') {
+    return `<div class="knopfreihe"><button class="primary alt" data-act="ek-liste-neu" data-typ="urlaub">+ Liste</button></div>
+      ${listen || `<div class="leer">${gSymbol('g-topf')}<b>Noch keine Liste</b><br>Trag hier die Urlaubsliste ein.</div>`}
+      <p class="hinweis">Diese Gruppe ist nur für die Urlaubsliste. Rezepte, Plan und Einkauf liegen in deiner Hauptgruppe. Auf der Urlaubsliste rechnet die App Menge × Personen × Tage.</p>`;
+  }
+  const anzahlUrlaub = S.einkauf.filter(ekIstUrlaub).length;
+  const monat = new Date().toLocaleDateString('de-DE', { month: 'long' });
+  const form = urlaubFormOffen ? `<section class="card ekliste">
+      <h3>Urlaubsgruppe anlegen</h3>
+      <p class="hinweis">Die Urlaubsliste bekommt eine eigene, kurze Gruppe. Dort siehst du nur diese Liste, nicht Rezepte, Plan oder Einkauf. Den Code teilst du mit, wer mitfährt.${anzahlUrlaub ? ` ${anzahlUrlaub === 1 ? 'Deine bisherige Urlaubsliste zieht' : anzahlUrlaub + ' bisherige Urlaublisten ziehen'} dorthin um.` : ''}</p>
+      <div class="ekadd"><input id="ek-urlaub-name" type="text" value="Urlaub ${esc(monat)}" maxlength="40" autocomplete="off" enterkeyhint="done" aria-label="Name der Urlaubsgruppe">
+        <button class="primary klein" data-act="ek-urlaub-anlegen">Anlegen</button></div>
+      <div class="knopfreihe"><button class="ghost klein" data-act="ek-urlaub-form">Abbrechen</button></div>
+    </section>` : '';
   return `<div class="knopfreihe">
       <button class="primary" data-act="ek-liste-neu" data-typ="einkauf">+ Einkaufsliste</button>
-      <button class="primary alt" data-act="ek-liste-neu" data-typ="urlaub">+ Urlaubsliste</button>
+      <button class="primary alt" data-act="ek-urlaub-form" aria-expanded="${urlaubFormOffen}">+ Urlaubsliste</button>
     </div>
+    ${form}
     ${listen || `<div class="leer">${gSymbol('g-topf')}<b>Noch keine Liste</b><br>Eine Einkaufsliste für die Woche oder eine Urlaubsliste für die Reise.</div>`}
     <p class="hinweis">Abhaken heißt gekauft. Was du abhakst, landet unter „Heute“ im Vorrat, damit die Rezeptvorschläge passen. Auf der Urlaubsliste rechnet die App Menge × Personen × Tage.</p>`;
+}
+
+/* Legt die Urlaubsgruppe an und verschiebt die Urlaublisten aus der Hauptgruppe dorthin.
+   Scheitert das Anlegen, kommen die Listen zurück in die Hauptgruppe. */
+async function urlaubsgruppeAnlegen(nm) {
+  const listen = S.einkauf.filter(ekIstUrlaub);
+  const vorher = S.einkauf;
+  S.einkauf = vorher.filter(l => !ekIstUrlaub(l)); speichern();
+  try {
+    await Cloud.neuInApp(nm, 'urlaub', { einkauf: listen });
+  } catch (e) {
+    S.einkauf = vorher; speichern(); render();
+    toast(e.message === 'Failed to fetch' ? 'Urlaubsgruppe braucht Verbindung. Bitte kurz online gehen.' : 'Das hat nicht geklappt. Deine Liste ist unverändert.');
+  }
 }
 
 /* ---------- Heute: Was essen wir heute? ---------- */
@@ -274,6 +305,13 @@ document.addEventListener('click', e => {
     }
     case 'heute-kochen': {
       planDazu(heuteYmd(), { rid: id, mahl: heuteMahl }); window.scrollTo({ top: 0, behavior: 'smooth' }); render(); toast('Für heute eingeplant.'); break;
+    }
+    case 'ek-urlaub-form': { urlaubFormOffen = !urlaubFormOffen; render(); break; }
+    case 'ek-urlaub-anlegen': {
+      const nm = ((document.getElementById('ek-urlaub-name') || {}).value || '').trim();
+      if (!nm) { toast('Bitte einen Namen für die Urlaubsgruppe eintragen.'); break; }
+      if (nm.length > 40) { toast('Der Name darf höchstens 40 Zeichen haben.'); break; }
+      urlaubsgruppeAnlegen(nm); break;
     }
     case 'ek-liste-neu': {
       const urlaub = t.dataset.typ === 'urlaub';
