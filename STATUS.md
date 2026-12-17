@@ -84,7 +84,7 @@ Stand: 17.12.2026 (Rezept auf die Einkaufsliste mit Portionen; Zutaten zusammeng
 - Gleiche Zutat aus mehreren Rezepten wird auf der Liste zusammengerechnet (z. B. Kartoffeln für Klopse 1 kg + Eierkuchen 500 g = 1,5 kg, eine Zeile). Gilt für offene Einträge ohne Wochenbezug; abgehakte Einträge bleiben getrennt. Die Zeilen merkt sich der Eintrag (`zeilen`), damit die Summe stimmt. Alte Einträge ohne `zeilen` zählen mit ihrem Text.
 - Warum: Julius wollte nicht zweimal „Kartoffeln“ auf der Liste.
 - Getestet mit Klopse + Eierkuchen in Node. Auf dem Handy noch nicht gesehen.
-- Offen: Der Wochenplan-Knopf „Einkauf füllen“ fasst nur über die Woche zusammen, nicht mit Einträgen aus Rezepten.
+- Offen (bekannte Lücke): Steht ein Rezept im Wochenplan UND wurde zusätzlich über „Zutaten auf die Einkaufsliste“ gesetzt, zählt „Einkauf füllen“ die Zutaten noch einmal dazu. Die Woche-Einträge und die Rezept-Einträge werden nicht gegeneinander verrechnet. Lösung noch offen.
 
 ## Änderung 17.12.2026 (SW v15)
 - Rezept: neuer Knopf „Zutaten auf die Einkaufsliste“. Dort die Portionszahl ±-stellen, die Zutaten werden mit dieser Zahl umgerechnet und auf eine gewählte Liste gesetzt (oder „Einkauf“ neu angelegt). Am Rezept selbst ändert sich nichts.
