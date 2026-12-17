@@ -1,6 +1,6 @@
 # Status: Kochbuch-App
 
-Stand: 17.12.2026 (Rezept auf die Einkaufsliste mit Portionen; Einkaufsliste als Zettel; SW v15)
+Stand: 17.12.2026 (Rezept auf die Einkaufsliste mit Portionen; Zutaten zusammengerechnet; Einkaufsliste als Zettel; SW v16)
 
 ## Änderung 16.12.2026 (SW v12)
 - Reiter Ideen: Jede der 700 Ideen (7 Geräte × 100) hat jetzt ein vollständiges Rezept mit Zutaten, Zubereitung, Zeit und Portionen. Ein Tipp zeigt das Rezept, „Als eigenes Rezept übernehmen“ legt es mit allen Angaben als Rezept an. Dateien `ideen-rezepte-airfryer.js`, `-pfanne.js`, `-topf.js`, `-backofen.js`, `-milch.js`, `-duerr.js`, `-mixer.js`. Schlüssel = exakter Titel aus `ideen.js`. Geprüft: je 100 Titel, keine fehlend, keine überzählig.
@@ -79,6 +79,12 @@ Stand: 17.12.2026 (Rezept auf die Einkaufsliste mit Portionen; Einkaufsliste als
 - Offen: Bei gleichzeitiger Bearbeitung gewinnt der letzte Stand.
 
 - Version 9 (14.12.2026): Gruppenliste unter Mehr neu formatiert (Name, Code, Aktionen nebeneinander statt gestapelt).
+
+## Änderung 17.12.2026 (SW v16)
+- Gleiche Zutat aus mehreren Rezepten wird auf der Liste zusammengerechnet (z. B. Kartoffeln für Klopse 1 kg + Eierkuchen 500 g = 1,5 kg, eine Zeile). Gilt für offene Einträge ohne Wochenbezug; abgehakte Einträge bleiben getrennt. Die Zeilen merkt sich der Eintrag (`zeilen`), damit die Summe stimmt. Alte Einträge ohne `zeilen` zählen mit ihrem Text.
+- Warum: Julius wollte nicht zweimal „Kartoffeln“ auf der Liste.
+- Getestet mit Klopse + Eierkuchen in Node. Auf dem Handy noch nicht gesehen.
+- Offen: Der Wochenplan-Knopf „Einkauf füllen“ fasst nur über die Woche zusammen, nicht mit Einträgen aus Rezepten.
 
 ## Änderung 17.12.2026 (SW v15)
 - Rezept: neuer Knopf „Zutaten auf die Einkaufsliste“. Dort die Portionszahl ±-stellen, die Zutaten werden mit dieser Zahl umgerechnet und auf eine gewählte Liste gesetzt (oder „Einkauf“ neu angelegt). Am Rezept selbst ändert sich nichts.

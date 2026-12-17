@@ -98,6 +98,19 @@ function rezeptEinkaufAnsicht(v) {
     <button class="primary" data-act="rezept-einkauf-setzen" data-id="${r.id}">Auf die Liste setzen</button>` : '<p class="hinweis">In diesem Rezept stehen noch keine Zutaten.</p>'}` };
 }
 
+/* Zutaten auf eine Liste setzen. Gleiche offene Zutat wird mit dem Vorhandenen zusammengerechnet, nicht doppelt angefügt. */
+function ekZusammen(l, summe, eintraege) {
+  for (const z of summe) {
+    const neu = eintraege.filter(e => { const n = zutatName(String(e.zeile).trim()); return n && n.toLowerCase() === z.name.toLowerCase(); });
+    const ziel = l.punkte.find(p => !p.an && p.woche == null && String(p.name || p.text).toLowerCase() === z.name.toLowerCase());
+    if (!ziel) { l.punkte.push({ id: uid(), text: z.text, name: z.name, fuer: z.fuer.join(', '), woche: null, an: false, zeilen: neu }); continue; }
+    const alle = [...(ziel.zeilen || [{ zeile: ziel.text, faktor: 1, fuer: ziel.fuer }]), ...neu];
+    const s = zutatenSumme(alle)[0] || z;
+    Object.assign(ziel, { text: s.text, name: s.name, fuer: [...new Set(alle.map(a => a.fuer).filter(Boolean))].join(', '), zeilen: alle });
+  }
+  speichern();
+}
+
 document.addEventListener('click', e => {
   const k = e.target.closest('[data-act^="rezept-einkauf"]');
   if (k) {
@@ -111,11 +124,11 @@ document.addEventListener('click', e => {
     }
     if (k.dataset.act === 'rezept-einkauf-setzen') {
       const basis = portionenZahl(r.portionen), wahl = portionWahl(id, basis);
-      const z = zutatenSumme(String(r.zutaten || '').split('\n').map(zeile => ({ zeile, faktor: wahl / (basis || 1), fuer: r.titel })));
+      const eintraege = String(r.zutaten || '').split('\n').map(zeile => ({ zeile, faktor: wahl / (basis || 1), fuer: r.titel }));
+      const z = zutatenSumme(eintraege);
       let l = ekListe(document.getElementById('rk-liste').value);
       if (!l) { l = { id: uid(), name: 'Einkauf', typ: 'einkauf', punkte: [] }; S.einkauf.unshift(l); }
-      l.punkte.push(...z.map(x => ({ id: uid(), text: x.text, name: x.name, fuer: r.titel, woche: null, an: false })));
-      speichern();
+      ekZusammen(l, z, eintraege);
       tab = 'einkauf'; view = null; stapel = []; richtung = 'tab'; window.scrollTo(0, 0); render();
       toast('✓ ' + multi(z.length, 'Zutat', 'Zutaten') + ' auf „' + l.name + '“');
       return;
