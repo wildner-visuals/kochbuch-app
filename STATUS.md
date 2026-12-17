@@ -1,5 +1,9 @@
 # Status: Kochbuch-App
 
+## 18. Dezember 2026 (v68)
+- Einkaufsliste nach Supermarkt-Gängen ordnen. Warum: Ein Weg durch den Laden statt Zickzack.
+- Offen: nicht auf dem echten iPhone getestet.
+
 Stand: 17.12.2026 (Rezeptsammlung mit 3021 Gerichten; Suche mit Wortteilen; Urlaubsgruppe getrennt; SW v67)
 
 ## Änderung 17.12.2026 (SW v67): Urlaubsgruppe
