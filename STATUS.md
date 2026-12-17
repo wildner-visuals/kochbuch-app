@@ -1,6 +1,6 @@
 # Status: Kochbuch-App
 
-Stand: 17.12.2026 (Rezeptsammlung mit 1557 Gerichten; Suche mit Wortteilen; SW v33)
+Stand: 17.12.2026 (Rezeptsammlung mit 1606 Gerichten; Suche mit Wortteilen; SW v34)
 
 ## Änderung 16.12.2026 (SW v12)
 - Reiter Ideen: Jede der 700 Ideen (7 Geräte × 100) hat jetzt ein vollständiges Rezept mit Zutaten, Zubereitung, Zeit und Portionen. Ein Tipp zeigt das Rezept, „Als eigenes Rezept übernehmen“ legt es mit allen Angaben als Rezept an. Dateien `ideen-rezepte-airfryer.js`, `-pfanne.js`, `-topf.js`, `-backofen.js`, `-milch.js`, `-duerr.js`, `-mixer.js`. Schlüssel = exakter Titel aus `ideen.js`. Geprüft: je 100 Titel, keine fehlend, keine überzählig.
@@ -79,6 +79,9 @@ Stand: 17.12.2026 (Rezeptsammlung mit 1557 Gerichten; Suche mit Wortteilen; SW v
 - Offen: Bei gleichzeitiger Bearbeitung gewinnt der letzte Stand.
 
 - Version 9 (14.12.2026): Gruppenliste unter Mehr neu formatiert (Name, Code, Aktionen nebeneinander statt gestapelt).
+
+## Änderung 17.12.2026 (SW v34, Sammlung auf 1606)
+- Sammlung um 49 Gerichte erweitert (Summe 1606). Ziel 3000.
 
 ## Änderung 17.12.2026 (SW v33, Sammlung auf 1557)
 - Sammlung um 68 Gerichte erweitert (Summe 1557). Ziel 3000.
