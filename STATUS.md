@@ -1,6 +1,6 @@
 # Status: Kochbuch-App
 
-Stand: 17.12.2026 (Rezept auf die Einkaufsliste mit Portionen; Zutaten zusammengerechnet; Einkaufsliste als Zettel; SW v17)
+Stand: 17.12.2026 (Rezeptsammlung mit 127 Gerichten; Plan fragt nach Zutaten; SW v18)
 
 ## Änderung 16.12.2026 (SW v12)
 - Reiter Ideen: Jede der 700 Ideen (7 Geräte × 100) hat jetzt ein vollständiges Rezept mit Zutaten, Zubereitung, Zeit und Portionen. Ein Tipp zeigt das Rezept, „Als eigenes Rezept übernehmen“ legt es mit allen Angaben als Rezept an. Dateien `ideen-rezepte-airfryer.js`, `-pfanne.js`, `-topf.js`, `-backofen.js`, `-milch.js`, `-duerr.js`, `-mixer.js`. Schlüssel = exakter Titel aus `ideen.js`. Geprüft: je 100 Titel, keine fehlend, keine überzählig.
@@ -79,6 +79,17 @@ Stand: 17.12.2026 (Rezept auf die Einkaufsliste mit Portionen; Zutaten zusammeng
 - Offen: Bei gleichzeitiger Bearbeitung gewinnt der letzte Stand.
 
 - Version 9 (14.12.2026): Gruppenliste unter Mehr neu formatiert (Name, Code, Aktionen nebeneinander statt gestapelt).
+
+## Änderung 17.12.2026 (SW v18, Rezeptsammlung und Zutaten beim Einplanen)
+- Neue Datei `rezepte-db.js`: Rezeptsammlung mit 127 Gerichten (Eierkuchen, Klopse, Tempeh-Fladen, Gulasch, Kuchen …). Format wie bei den Ideen, Zutaten „Menge Einheit Zutat“, damit die Einkaufsliste rechnet.
+- Wochenplan, Tag „+“, Suchfeld immer sichtbar: Treffer aus der Sammlung. Ein Tipp übernimmt das Gericht als eigenes Rezept und plant es ein. Sammlung und eigene Rezepte stehen getrennt.
+- Gericht gibt es nicht (oder hat keine Zutaten): Knopf „neu anlegen und Zutaten abfragen“. Eine Zutat pro Zeile, Portionen und Zeit. „Speichern und zum Einkauf“ legt das Rezept an, plant es ein und öffnet „Einkauf füllen“ für diese Woche. „Nur einplanen“ geht ohne Zutaten.
+- Ein eigenes Rezept ohne Zutaten fragt beim Einplanen ebenfalls nach den Zutaten.
+- Ersetzen (z. B. Weizenmehl gegen Dinkelmehl): wie bisher über Bearbeiten, Zutat ändern oder löschen. Kein eigener Knopf.
+- Warum: Julius plant Wochen im Voraus. Wenn ein Gericht fehlt, sollen seine Zutaten sofort auf die Liste, ohne Umweg.
+- Geprüft: Format und Mengen aller 127 Gerichte in Node (keine Zeile mit Zahl unlesbar). Auf dem Handy noch nicht gesehen.
+- Offen: 3000 Gerichte sind noch nicht drin, nur 127. Die Sammlung wird aus allgemeinem Kochwissen geschrieben, nicht aus Websites abgeschrieben. Weitere Gerichte in Stapeln von rund 150 nachliefern. Die Mengen sind Richtwerte und nicht gegengeprüft.
+- Offen: „Einkauf füllen“ aus allen Wochenplänen erst auf Zuruf von Julius, nicht automatisch.
 
 ## Änderung 17.12.2026 (SW v17, Einkaufsliste ohne Doppelungen)
 - Jede Zutat auf der Liste merkt sich ihre Herkunft (Rezept oder Wochentag). Gleiche Zutaten werden zusammengerechnet.

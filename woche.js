@@ -46,14 +46,55 @@ function planNeuAnsicht(v) {
   return { titel: tagText(v.tag, { weekday: 'long', day: 'numeric', month: 'long' }), html: `${kopf}${mahl}
     <div class="ekadd"><input id="plan-frei" type="text" maxlength="80" placeholder="Ohne Rezept, z. B. Reste" autocomplete="off" enterkeyhint="done"><button class="ghost klein" data-act="plan-frei" data-tag="${v.tag}">Eintragen</button></div>
     <h3 class="abschnitt">Aus deinen Rezepten</h3>
-    ${S.rezepte.length > 6 ? `<input class="suche" type="search" placeholder="Rezept oder Zutat suchen" value="${esc(planSuche)}" data-plan-suche>` : ''}
+    <input class="suche" type="search" placeholder="Rezept, Zutat oder Gericht suchen" value="${esc(planSuche)}" data-plan-suche>
     <div id="plan-liste">${planListe(v.tag)}</div>` };
 }
 function planListe(tag) {
-  const q = planSuche.trim().toLowerCase();
+  const q = planSuche.trim().toLowerCase(), wort = planSuche.trim();
   const l = S.rezepte.filter(r => !q || (r.titel + ' ' + (r.zutaten || '')).toLowerCase().includes(q)).sort((a, b) => Number((b.mahl || []).includes(planMahl)) - Number((a.mahl || []).includes(planMahl)) || nachTitel(a, b));
-  if (!l.length) return S.rezepte.length ? '<p class="hinweis">Nichts gefunden.</p>' : `<div class="leer">${gSymbol('g-topf')}<b>Noch keine eigenen Rezepte</b><br>Hol dir eins aus den Ideen oder trag oben etwas ohne Rezept ein.</div>`;
-  return `<ul class="liste">${l.map(r => `<li><button data-act="plan-setzen" data-tag="${tag}" data-id="${r.id}"><span class="rtitel">${esc(r.titel)}</span><span class="rsub">${esc([r.portionen && 'Für ' + r.portionen, r.zeit].filter(Boolean).join(' · ')) || 'Rezept'}</span></button></li>`).join('')}</ul>`;
+  const eigen = l.length ? `<ul class="liste">${l.map(r => `<li><button data-act="plan-setzen" data-tag="${tag}" data-id="${r.id}"><span class="rtitel">${esc(r.titel)}</span><span class="rsub">${esc([r.portionen && 'Für ' + r.portionen, r.zeit].filter(Boolean).join(' · ')) || 'Rezept'}</span></button></li>`).join('')}</ul>`
+    : (q ? '' : `<div class="leer">${gSymbol('g-topf')}<b>Noch keine eigenen Rezepte</b><br>Such oben nach einem Gericht aus der Sammlung oder trag etwas ohne Rezept ein.</div>`);
+  const treffer = sammlungTreffer(q);
+  const samm = treffer.length ? `<h3 class="abschnitt">Aus der Rezeptsammlung</h3><ul class="liste">${treffer.map(({ e, i }) => `<li><button data-act="plan-samm" data-tag="${tag}" data-idx="${i}"><span class="rtitel">${esc(e[0])}</span><span class="rsub">${esc(e[1] + ' · ' + e[2])}</span></button></li>`).join('')}</ul>` : '';
+  const exakt = q && [...l.map(r => r.titel), ...(window.REZEPTSAMMLUNG || []).map(e => e[0])].some(t => t.toLowerCase() === q);
+  const neu = q && !exakt ? `<button class="primary" data-act="plan-neu-zutaten" data-tag="${tag}" data-titel="${esc(wort)}">„${esc(wort)}“ neu anlegen und Zutaten abfragen</button>` : '';
+  const nichts = q && !l.length && !treffer.length ? '<p class="hinweis">Nichts gefunden. Darunter kannst du es neu anlegen.</p>' : '';
+  return eigen + samm + nichts + neu;
+}
+/* Treffer aus der Rezeptsammlung (rezepte-db.js); Titel-Treffer zuerst */
+function sammlungTreffer(q) {
+  if (!q) return [];
+  const t = e => e[0].toLowerCase().includes(q);
+  return (window.REZEPTSAMMLUNG || []).map((e, i) => ({ e, i }))
+    .filter(({ e }) => (e[0] + ' ' + e[3]).toLowerCase().includes(q))
+    .sort((a, b) => Number(!t(a.e)) - Number(!t(b.e)))
+    .slice(0, 30);
+}
+/* Ein Gericht aus der Sammlung als eigenes Rezept übernehmen (nur einmal pro Titel) */
+function samUebernehmen(idx) {
+  const e = (window.REZEPTSAMMLUNG || [])[idx]; if (!e) return null;
+  const vorhanden = S.rezepte.find(r => r.titel === e[0]); if (vorhanden) return vorhanden;
+  const r = { id: uid(), titel: e[0], zeit: e[2], portionen: e[1], zutaten: e[3].split(';').map(s => s.trim()).filter(Boolean).join('\n'), schritte: e[4].split('|').map(s => s.trim()).filter(Boolean).join('\n'), geraete: [], mahl: [], notizen: [], fotos: [], angelegt: jetzt(), von: autorName(), quelle: 'sammlung' };
+  S.rezepte.push(r); speichern(); return r;
+}
+/* Gericht ohne Zutaten: nach den Zutaten fragen, dann einplanen und direkt zum Einkauf dieser Woche */
+function planZutatenAnsicht(v) {
+  const r = v.rid && rezept(v.rid);
+  const titel = r ? r.titel : v.titel || '';
+  return { titel: 'Zutaten', html: `<div class="topbar"><button class="zur" data-act="zurueck">‹ Zurück</button></div>
+    <p class="meta"><strong>${esc(titel)}</strong> · ${esc(tagText(v.tag, { weekday: 'long', day: 'numeric', month: 'long' }))}</p>
+    <div class="card">
+      <p class="hinweis">Für dieses Gericht sind noch keine Zutaten hinterlegt. Was brauchst du dafür? Eine Zutat pro Zeile, mit Menge, z. B. „250 g Mehl“. Danach geht es zum Einkauf, und die Zutaten kommen auf die Liste.</p>
+      <div class="zeile">
+        <label>Portionen<input id="pz-port" value="${esc(r ? r.portionen : '')}" placeholder="z. B. 4 Portionen"></label>
+        <label>Zeit<input id="pz-zeit" value="${esc(r ? r.zeit : '')}" placeholder="z. B. 25 Min."></label>
+      </div>
+      <label>Zutaten<textarea id="pz-zut" rows="8" placeholder="250 g Mehl&#10;2 Eier&#10;1 Prise Salz">${esc(r ? r.zutaten : '')}</textarea></label>
+      <div class="knopfreihe">
+        <button class="primary" data-act="plan-zutaten-speichern" data-tag="${v.tag}">Speichern und zum Einkauf</button>
+        <button class="ghost" data-act="plan-zutaten-nur" data-tag="${v.tag}">Nur einplanen</button>
+      </div>
+    </div>` };
 }
 
 /* Zutaten aller geplanten Rezepte ab heute, zusammengezählt */
@@ -173,6 +214,8 @@ document.addEventListener('click', e => {
     case 'plan-mahl': planMahl = t.dataset.wert; render(); break;
     case 'plan-rezept': if (t.dataset.port) portion[id] = Number(t.dataset.port); gehe({ name: 'rezept', id }); break;
     case 'plan-setzen': {
+      const ohne = rezept(id);
+      if (ohne && !String(ohne.zutaten || '').trim()) { gehe({ name: 'plan-zutaten', tag, rid: id }); break; }
       planDazu(tag, { rid: id, mahl: planMahl, portionen: view && view.rid ? portion[id] : 0 });
       toast('✓ Eingeplant für ' + tagText(tag, { weekday: 'long' })); zurueck(); break;
     }
@@ -188,6 +231,27 @@ document.addEventListener('click', e => {
       toast('Aus dem Plan genommen', 'Rückgängig', () => { (S.woche[tag] = S.woche[tag] || []).push(x); speichern(); render(); }); break;
     }
     case 'plan-einkauf': gehe({ name: 'plan-einkauf', tag }); break;
+    case 'plan-samm': {
+      const r = samUebernehmen(Number(t.dataset.idx)); if (!r) break;
+      planDazu(tag, { rid: r.id, mahl: planMahl });
+      toast('✓ Eingeplant für ' + tagText(tag, { weekday: 'long' })); zurueck(); break;
+    }
+    case 'plan-neu-zutaten': gehe({ name: 'plan-zutaten', tag, titel: t.dataset.titel || '' }); break;
+    case 'plan-zutaten-speichern':
+    case 'plan-zutaten-nur': {
+      const v = view; if (!v || v.name !== 'plan-zutaten') break;
+      const zut = document.getElementById('pz-zut').value.split('\n').map(s => s.trim()).filter(Boolean).join('\n');
+      const port = document.getElementById('pz-port').value.trim(), zeit = document.getElementById('pz-zeit').value.trim();
+      if (t.dataset.act === 'plan-zutaten-speichern' && !zut) { toast('Bitte mindestens eine Zutat eintragen, oder „Nur einplanen“ nehmen.'); break; }
+      let r = v.rid && rezept(v.rid);
+      if (!r) { r = { id: uid(), titel: v.titel || 'Ohne Namen', zeit: '', portionen: '', zutaten: '', schritte: '', geraete: [], mahl: [], notizen: [], fotos: [], angelegt: jetzt(), von: autorName() }; S.rezepte.push(r); }
+      Object.assign(r, { portionen: port, zeit, zutaten: zut || r.zutaten });
+      speichern();
+      planDazu(v.tag, { rid: r.id, mahl: planMahl });
+      if (zut) { view = null; stapel = []; gehe({ name: 'plan-einkauf', tag: montag(v.tag) }); toast('✓ Eingeplant. Die Zutaten sind auf dem Einkauf.'); }
+      else { toast('✓ Eingeplant'); zurueck(); }
+      break;
+    }
     case 'plan-uebernehmen': {
       const an = new Set([...document.querySelectorAll('[data-wz]')].filter(c => c.checked).map(c => c.dataset.wz));
       let l = ekListe(document.getElementById('wz-liste').value);

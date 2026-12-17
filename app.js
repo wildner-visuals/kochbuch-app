@@ -132,6 +132,7 @@ function ansicht(v) {
   if (v.name === 'idee') return ideeAnsicht(v);
   if (v.name === 'plan-neu') return planNeuAnsicht(v);
   if (v.name === 'plan-einkauf') return planEinkaufAnsicht(v);
+  if (v.name === 'plan-zutaten') return planZutatenAnsicht(v);
   if (v.name === 'rezept-einkauf') return rezeptEinkaufAnsicht(v);
   return editAnsicht(v);
 }
