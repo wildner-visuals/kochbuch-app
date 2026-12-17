@@ -1,10 +1,10 @@
 :root {
-  --bg: #faf6f0; --card: #ffffff; --text: #2a1d16; --muted: #8a7a6c; --line: #e8dfd3;
-  --accent: #b5562b; --accent-soft: #f6e3d7; --danger: #c0392b;
+  --bg: #faf6f0; --card: #ffffff; --text: #1a2520; --muted: #8a7a6c; --line: #e8dfd3;
+  --accent: #2f6b4c; --accent-soft: #e0eee5; --danger: #c0392b;
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #1d1511; --card: #2a1f19; --text: #f3e9df; --muted: #a8988a; --line: #3d2f27; --accent-soft: #3a2a20; }
+  :root { --bg: #121815; --card: #1b2420; --text: #f3e9df; --muted: #a8988a; --line: #2d3a34; --accent-soft: #213a2d; }
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
@@ -95,14 +95,14 @@ form textarea { resize: vertical; }
 #toast.show { opacity: 1; transform: none; }
 
 /* ---------- Gestaltung & Bewegung (10. Dezember 2026) ---------- */
-:root { --accent-text: #a84d24; }
-@media (prefers-color-scheme: dark) { :root { --accent-text: #f0a072; --accent-soft: #42291c; } }
+:root { --accent-text: #2a6246; }
+@media (prefers-color-scheme: dark) { :root { --accent-text: #94d3ae; --accent-soft: #213a2d; } }
 .zur, .gkarte.neu, .ghost, .tabbar button.on, .chip.wahl:not(.an) { color: var(--accent-text); }
 .ghost.gefahr { color: var(--danger); }
 @media (prefers-color-scheme: dark) { :root { --danger: #ff8a7a; } }
 
 /* Kopfbild auf der Startseite */
-.kopfbild { aspect-ratio: 340 / 140; max-height: 220px; border-radius: 20px; background: url(kopf.svg) center/cover no-repeat; margin: 0 0 12px; box-shadow: 0 10px 24px -14px rgba(181,86,43,.8); }
+.kopfbild { aspect-ratio: 340 / 140; max-height: 220px; border-radius: 20px; background: url(kopf.svg) center/cover no-repeat; margin: 0 0 12px; box-shadow: 0 10px 24px -14px rgba(47,107,76,.8); }
 .top.leise h1 { visibility: hidden; height: 0; }
 .top.leise { padding: 0; height: 40px; }
 .top { padding-right: 96px; }
@@ -232,7 +232,7 @@ form textarea { resize: vertical; }
 .schritte li:last-child { padding-bottom: 0; }
 .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 0 0 14px; border-radius: 16px; background: color-mix(in srgb, var(--line) 75%, var(--bg)); }
 .seg button { min-height: 44px; border: 0; border-radius: 12px; background: none; font-weight: 600; color: var(--muted); }
-.seg button.an { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(60,30,10,.14); }
+.seg button.an { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(15,40,28,.14); }
 .wkopf { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; text-align: center; margin: 0 0 10px; }
 .wkopf button { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); font-size: 24px; line-height: 1; padding: 0; }
 .wkopf b { display: block; font: 600 20px/1.2 var(--display); }

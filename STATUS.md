@@ -86,3 +86,6 @@ Stand: 16.12.2026 (Ideen mit vollständigen Rezepten; Kind mit Geburtsdatum; Nam
 - Daten: neu `S.woche`, der alte Tagesplan `S.plan` wird beim Laden übernommen. Einträge älter als 60 Tage fallen weg.
 - Behoben: Vorrat „Ei“ passte auf „Reis“; Kästchen standen über statt neben dem Text; Fotos gingen nur über die Kamera, nicht aus der Mediathek; versehentlich Abgehaktes blieb im Vorrat; gelöschte Listen lassen sich zurückholen.
 - Offen: Test auf dem iPhone. Garzeiten im Text rechnen bewusst nicht mit, weil sie nicht einfach mitwachsen.
+
+## Optik-Runde 2, 17. Dezember 2026
+- Kräutergrün statt Orange in App, Kopfbild, Symbol und Dunkelmodus. Warum: Gelb-Orange gefällt nicht.
