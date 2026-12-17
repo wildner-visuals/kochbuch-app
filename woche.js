@@ -51,7 +51,7 @@ function planNeuAnsicht(v) {
 }
 function planListe(tag) {
   const q = planSuche.trim().toLowerCase(), wort = planSuche.trim();
-  const l = S.rezepte.filter(r => !q || (r.titel + ' ' + (r.zutaten || '')).toLowerCase().includes(q)).sort((a, b) => Number((b.mahl || []).includes(planMahl)) - Number((a.mahl || []).includes(planMahl)) || nachTitel(a, b));
+  const l = S.rezepte.filter(r => passtSuche(planSuche, r.titel, r.zutaten)).sort((a, b) => Number((b.mahl || []).includes(planMahl)) - Number((a.mahl || []).includes(planMahl)) || nachTitel(a, b));
   const eigen = l.length ? `<ul class="liste">${l.map(r => `<li><button data-act="plan-setzen" data-tag="${tag}" data-id="${r.id}"><span class="rtitel">${esc(r.titel)}</span><span class="rsub">${esc([r.portionen && 'Für ' + r.portionen, r.zeit].filter(Boolean).join(' · ')) || 'Rezept'}</span></button></li>`).join('')}</ul>`
     : (q ? '' : `<div class="leer">${gSymbol('g-topf')}<b>Noch keine eigenen Rezepte</b><br>Such oben nach einem Gericht aus der Sammlung oder trag etwas ohne Rezept ein.</div>`);
   const treffer = sammlungTreffer(q);
@@ -61,12 +61,22 @@ function planListe(tag) {
   const nichts = q && !l.length && !treffer.length ? '<p class="hinweis">Nichts gefunden. Darunter kannst du es neu anlegen.</p>' : '';
   return eigen + samm + nichts + neu;
 }
+/* Suche: Groß/Klein, Bindestriche und Leerzeichen egal. „Fladen“ findet alles mit Fladen im Namen (vorn oder hinten).
+   „Fladentempeh“ findet „Tempeh-Fladen“, weil alle Wörter des Titels in der Sucheingabe stecken. */
+const sucheNorm = s => String(s || '').toLowerCase().replace(/ß/g, 'ss').replace(/[^a-zäöü0-9]+/g, '');
+function passtSuche(q, titel, zutaten) {
+  const qn = sucheNorm(q);
+  if (!qn) return true;
+  if (sucheNorm(titel).includes(qn) || sucheNorm(zutaten).includes(qn)) return true;
+  const teile = String(titel || '').toLowerCase().split(/[^a-zäöüß0-9]+/).map(sucheNorm).filter(w => w.length >= 4);
+  return teile.length > 0 && teile.every(w => qn.includes(w));
+}
 /* Treffer aus der Rezeptsammlung (rezepte-db.js); Titel-Treffer zuerst */
 function sammlungTreffer(q) {
   if (!q) return [];
-  const t = e => e[0].toLowerCase().includes(q);
+  const t = e => passtSuche(q, e[0]);
   return (window.REZEPTSAMMLUNG || []).map((e, i) => ({ e, i }))
-    .filter(({ e }) => (e[0] + ' ' + e[3]).toLowerCase().includes(q))
+    .filter(({ e }) => passtSuche(q, e[0], e[3]))
     .sort((a, b) => Number(!t(a.e)) - Number(!t(b.e)))
     .slice(0, 30);
 }

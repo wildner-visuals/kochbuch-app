@@ -1,6 +1,6 @@
 # Status: Kochbuch-App
 
-Stand: 17.12.2026 (Rezeptsammlung mit 281 Gerichten; Plan fragt nach Zutaten; SW v19)
+Stand: 17.12.2026 (Rezeptsammlung mit 403 Gerichten; Suche mit Wortteilen; SW v20)
 
 ## Änderung 16.12.2026 (SW v12)
 - Reiter Ideen: Jede der 700 Ideen (7 Geräte × 100) hat jetzt ein vollständiges Rezept mit Zutaten, Zubereitung, Zeit und Portionen. Ein Tipp zeigt das Rezept, „Als eigenes Rezept übernehmen“ legt es mit allen Angaben als Rezept an. Dateien `ideen-rezepte-airfryer.js`, `-pfanne.js`, `-topf.js`, `-backofen.js`, `-milch.js`, `-duerr.js`, `-mixer.js`. Schlüssel = exakter Titel aus `ideen.js`. Geprüft: je 100 Titel, keine fehlend, keine überzählig.
@@ -79,6 +79,11 @@ Stand: 17.12.2026 (Rezeptsammlung mit 281 Gerichten; Plan fragt nach Zutaten; SW
 - Offen: Bei gleichzeitiger Bearbeitung gewinnt der letzte Stand.
 
 - Version 9 (14.12.2026): Gruppenliste unter Mehr neu formatiert (Name, Code, Aktionen nebeneinander statt gestapelt).
+
+## Änderung 17.12.2026 (SW v20, Suche mit Wortteilen, Sammlung auf 403)
+- Suche im Wochenplan: Groß/Klein, Bindestriche und Leerzeichen egal. „Fladen“ findet alles mit Fladen im Namen, vorn oder hinten (Tempeh-Fladen, Kartoffelfladen). „Fladentempeh“ findet „Tempeh-Fladen“, weil alle Wörter des Titels in der Eingabe stecken. Gilt auch für eigene Rezepte. Geprüft in Node mit acht Testfällen.
+- Sammlung: 122 neue Gerichte, jetzt 403 insgesamt, ohne Dubletten, Format und Mengen geprüft. Ziel bleibt 3000.
+- Offen: Die Suche schlägt nur Wortteile vor, keine Tippfehler (z. B. „Tempe“ findet nichts außer wenn der Teil stimmt).
 
 ## Änderung 17.12.2026 (SW v18, Rezeptsammlung und Zutaten beim Einplanen)
 - Neue Datei `rezepte-db.js`: Rezeptsammlung mit 281 Gerichten (Eierkuchen, Klopse, Tempeh-Fladen, Gulasch, Kuchen …). Format wie bei den Ideen, Zutaten „Menge Einheit Zutat“, damit die Einkaufsliste rechnet.
