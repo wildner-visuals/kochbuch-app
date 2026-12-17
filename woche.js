@@ -78,7 +78,7 @@ function planEinkaufAnsicht(v) {
     ${rest.length ? `<h3 class="abschnitt">Wohl schon da</h3><ul class="liste">${rest.map(z => zeile(z, false)).join('')}</ul>` : ''}
     <label class="label" for="wz-liste">Auf welche Liste?</label><select id="wz-liste">${listen.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}<option value="">Neue Liste „Wocheneinkauf“</option></select>
     <button class="primary" data-act="plan-uebernehmen" data-tag="${v.tag}">Auf die Liste setzen</button>
-    <p class="hinweis">Ändert sich der Plan, füll die Liste einfach noch mal. Offene Einträge aus dieser Woche werden dann ersetzt, Abgehaktes und Selbstgeschriebenes bleibt.</p>` : '<p class="hinweis">In den geplanten Rezepten stehen noch keine Zutaten.</p>'}` };
+    <p class="hinweis">Rezepte, die schon über ihren Rezept-Knopf auf der Liste stehen, werden nicht doppelt gezählt. Ändert sich der Plan, füll die Liste einfach noch mal. Offene Einträge aus dieser Woche werden dann ersetzt, Abgehaktes und Selbstgeschriebenes bleibt.</p>` : '<p class="hinweis">In den geplanten Rezepten stehen noch keine Zutaten.</p>'}` };
 }
 
 /* Zutaten eines Rezepts mit der gewählten Portionszahl auf eine Einkaufsliste */
@@ -98,17 +98,46 @@ function rezeptEinkaufAnsicht(v) {
     <button class="primary" data-act="rezept-einkauf-setzen" data-id="${r.id}">Auf die Liste setzen</button>` : '<p class="hinweis">In diesem Rezept stehen noch keine Zutaten.</p>'}` };
 }
 
-/* Zutaten auf eine Liste setzen. Gleiche offene Zutat wird mit dem Vorhandenen zusammengerechnet, nicht doppelt angefügt. */
-function ekZusammen(l, summe, eintraege) {
-  for (const z of summe) {
-    const neu = eintraege.filter(e => { const n = zutatName(String(e.zeile).trim()); return n && n.toLowerCase() === z.name.toLowerCase(); });
-    const ziel = l.punkte.find(p => !p.an && p.woche == null && String(p.name || p.text).toLowerCase() === z.name.toLowerCase());
-    if (!ziel) { l.punkte.push({ id: uid(), text: z.text, name: z.name, fuer: z.fuer.join(', '), woche: null, an: false, zeilen: neu }); continue; }
-    const alle = [...(ziel.zeilen || [{ zeile: ziel.text, faktor: 1, fuer: ziel.fuer }]), ...neu];
-    const s = zutatenSumme(alle)[0] || z;
-    Object.assign(ziel, { text: s.text, name: s.name, fuer: [...new Set(alle.map(a => a.fuer).filter(Boolean))].join(', '), zeilen: alle });
+/* Jede Zutat auf der Liste kennt ihre Herkunft: zeilen = [{zeile, faktor, fuer, woche, rid}].
+   woche = Wochen-Tag (Wochenplan) oder null (aus einem Rezept). Alte Einträge ohne zeilen zählen mit ihrem Text. */
+function ekZeilen(p) { if (p.zeilen) return p.zeilen; if (!p.text) return []; return [{ zeile: p.text, faktor: 1, fuer: p.fuer || '', woche: p.woche || null, rid: null }]; }
+function ekNeuRechnen(p, zeilen) {
+  const s = zutatenSumme(zeilen.map(z => ({ zeile: z.zeile, faktor: z.faktor, fuer: z.fuer })))[0];
+  Object.assign(p, { text: s ? s.text : p.text, name: s ? s.name : p.name, fuer: [...new Set(zeilen.map(z => z.fuer).filter(Boolean))].join(', '), zeilen, woche: null });
+}
+/* Zeilen auf die Liste: gleiche offene Zutat wird zusammengerechnet, nicht doppelt angefügt */
+function ekEintragen(l, eintraege) {
+  const gruppen = new Map();
+  for (const e of eintraege) { const n = zutatName(String(e.zeile).trim()); if (!n || /:\s*$/.test(String(e.zeile).trim())) continue; const k = n.toLowerCase(); gruppen.set(k, [...(gruppen.get(k) || []), e]); }
+  for (const [k, es] of gruppen) {
+    let ziel = l.punkte.find(p => !p.an && String(p.name || p.text).toLowerCase() === k);
+    if (!ziel) { ziel = { id: uid(), an: false }; l.punkte.push(ziel); }
+    const zeilen = [...ekZeilen(ziel), ...es.map(e => ({ zeile: e.zeile, faktor: e.faktor, fuer: e.fuer, woche: e.woche || null, rid: e.rid || null }))];
+    ekNeuRechnen(ziel, zeilen);
   }
   speichern();
+}
+/* Alle offenen Zeilen eines Wochen-Tags aus der Liste nehmen (abgehakte bleiben). */
+function ekWocheWeg(l, tag) {
+  for (const p of [...l.punkte]) {
+    if (p.an) continue;
+    const alle = ekZeilen(p), rest = alle.filter(z => z.woche !== tag);
+    if (rest.length === alle.length) continue;
+    if (!rest.length) l.punkte = l.punkte.filter(x => x !== p); else ekNeuRechnen(p, rest);
+  }
+}
+/* Alle Zutaten der geplanten Rezepte ab heute als Zeilen, mit Rezept-Kennung */
+function wochenEintraege(start) {
+  const heute = heuteYmd(), out = [];
+  for (let i = 0; i < 7; i++) {
+    const t = ymdPlus(start, i); if (t < heute) continue;
+    for (const x of planTag(t)) {
+      const r = x.rid && rezept(x.rid); if (!r) continue;
+      const f = x.portionen ? x.portionen / (portionenZahl(r.portionen) || 1) : 1;
+      String(r.zutaten || '').split('\n').forEach(zeile => out.push({ zeile, faktor: f, fuer: r.titel, woche: start, rid: r.id }));
+    }
+  }
+  return out;
 }
 
 document.addEventListener('click', e => {
@@ -124,11 +153,12 @@ document.addEventListener('click', e => {
     }
     if (k.dataset.act === 'rezept-einkauf-setzen') {
       const basis = portionenZahl(r.portionen), wahl = portionWahl(id, basis);
-      const eintraege = String(r.zutaten || '').split('\n').map(zeile => ({ zeile, faktor: wahl / (basis || 1), fuer: r.titel }));
-      const z = zutatenSumme(eintraege);
       let l = ekListe(document.getElementById('rk-liste').value);
+      if (l && l.punkte.some(p => !p.an && ekZeilen(p).some(z => z.rid === r.id))) { toast('„' + r.titel + '“ steht schon auf der Liste.'); return; }
+      const eintraege = String(r.zutaten || '').split('\n').map(zeile => ({ zeile, faktor: wahl / (basis || 1), fuer: r.titel, woche: null, rid: r.id }));
+      const z = zutatenSumme(eintraege);
       if (!l) { l = { id: uid(), name: 'Einkauf', typ: 'einkauf', punkte: [] }; S.einkauf.unshift(l); }
-      ekZusammen(l, z, eintraege);
+      ekEintragen(l, eintraege);
       tab = 'einkauf'; view = null; stapel = []; richtung = 'tab'; window.scrollTo(0, 0); render();
       toast('✓ ' + multi(z.length, 'Zutat', 'Zutaten') + ' auf „' + l.name + '“');
       return;
@@ -162,11 +192,14 @@ document.addEventListener('click', e => {
       const an = new Set([...document.querySelectorAll('[data-wz]')].filter(c => c.checked).map(c => c.dataset.wz));
       let l = ekListe(document.getElementById('wz-liste').value);
       if (!l) { l = { id: uid(), name: 'Wocheneinkauf', typ: 'einkauf', punkte: [] }; S.einkauf.unshift(l); }
-      const gekauft = new Set(l.punkte.filter(p => p.woche === tag && p.an).map(p => p.name));
-      l.punkte = l.punkte.filter(p => p.woche !== tag || p.an);
-      const neu = wochenZutaten(tag).filter(z => an.has(z.name) && !gekauft.has(z.name)).map(z => ({ id: uid(), text: z.text, name: z.name, fuer: z.fuer.join(', '), woche: tag, an: false }));
-      l.punkte.push(...neu); speichern();
-      tab = 'einkauf'; view = null; stapel = []; richtung = 'tab'; window.scrollTo(0, 0); render(); toast('✓ ' + multi(neu.length, 'Zutat', 'Zutaten') + ' auf „' + l.name + '“'); break;
+      ekWocheWeg(l, tag);
+      const gekauft = new Set(l.punkte.filter(p => p.an && ekZeilen(p).some(z => z.woche === tag)).map(p => String(p.name || p.text).toLowerCase()));
+      const schonDa = new Set(l.punkte.filter(p => !p.an).flatMap(p => ekZeilen(p)).map(z => z.rid).filter(Boolean));
+      const anL = new Set([...an].map(x => x.toLowerCase()));
+      const eintraege = wochenEintraege(tag).filter(e => !schonDa.has(e.rid) && anL.has(zutatName(String(e.zeile).trim()).toLowerCase()) && !gekauft.has(zutatName(String(e.zeile).trim()).toLowerCase()));
+      const namen = new Set(eintraege.map(e => zutatName(String(e.zeile).trim()).toLowerCase()));
+      ekEintragen(l, eintraege);
+      tab = 'einkauf'; view = null; stapel = []; richtung = 'tab'; window.scrollTo(0, 0); render(); toast('✓ ' + multi(namen.size, 'Zutat', 'Zutaten') + ' auf „' + l.name + '“'); break;
     }
   }
 });
