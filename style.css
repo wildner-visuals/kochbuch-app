@@ -269,3 +269,15 @@ span.chip { display: inline-flex; align-items: center; min-height: 34px; padding
 .seg button:not(.an) { color: color-mix(in srgb, var(--muted) 70%, var(--text)); }
 @media (prefers-color-scheme: light) { :root { --danger: #b23226; } }
 .primary.alt { background: var(--accent-soft); color: var(--accent-text); }
+
+/* Einkaufsliste als handgeschriebener Zettel (Kräutergrün, kariertes Papier) */
+.ekliste.zettel { position: relative; background: #fffdf3 repeating-linear-gradient(to bottom, transparent 0 33px, #d8e4cc 33px 34px); border: 1px solid #c4d3b2; border-radius: 6px 16px 10px 6px; box-shadow: 3px 4px 0 rgba(60,75,45,.14); transform: rotate(-.3deg); padding: 22px 16px 14px; color: #2e3a26; }
+.ekliste.zettel::before { content: ''; position: absolute; top: -9px; left: 50%; width: 78px; height: 18px; margin-left: -39px; background: rgba(255,255,255,.7); border: 1px dashed rgba(120,140,100,.35); transform: rotate(2deg); }
+.ekliste.zettel h3 { font-family: "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive; font-size: 28px; color: #3f6b34; }
+.ekliste.zettel .hinweis { font-family: "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive; font-size: 15px; color: #5b6b4d; }
+.ekliste.zettel .ptext, .ekliste.zettel .ekadd input { font-family: "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive; font-size: 20px; color: #2e3a26; }
+.ekliste.zettel .ptext small { font-family: "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive; font-size: 14px; color: #6b7a5b; }
+.ekliste.zettel .box { border: 2px dashed #6f8a5c; border-radius: 5px; background: #fffdf3; }
+.ekliste.zettel .ekcheck.an .box { background: #5f8a4a; border-color: #5f8a4a; }
+.ekliste.zettel .ekcheck.an .ptext.aus { color: #8a9a7a; }
+.ekliste.zettel .ekp, .ekliste.zettel .liste li { border-bottom: 0; }

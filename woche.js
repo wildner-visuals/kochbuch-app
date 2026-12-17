@@ -81,7 +81,46 @@ function planEinkaufAnsicht(v) {
     <p class="hinweis">Ändert sich der Plan, füll die Liste einfach noch mal. Offene Einträge aus dieser Woche werden dann ersetzt, Abgehaktes und Selbstgeschriebenes bleibt.</p>` : '<p class="hinweis">In den geplanten Rezepten stehen noch keine Zutaten.</p>'}` };
 }
 
+/* Zutaten eines Rezepts mit der gewählten Portionszahl auf eine Einkaufsliste */
+function rezeptEinkaufAnsicht(v) {
+  const r = v.rid && rezept(v.rid);
+  if (!r) return { titel: 'Einkauf', html: '<p class="hinweis">Rezept nicht gefunden.</p>' };
+  const basis = portionenZahl(r.portionen), wahl = portionWahl(r.id, basis), schritt = basis ? 1 : 0.5;
+  const z = zutatenSumme(String(r.zutaten || '').split('\n').map(zeile => ({ zeile, faktor: wahl / (basis || 1), fuer: r.titel })));
+  const listen = S.einkauf.filter(x => !ekIstUrlaub(x));
+  const wort = basis ? (portionenWort(r.portionen) || (wahl === 1 ? 'Portion' : 'Portionen')) : 'fache Menge';
+  return { titel: 'Einkauf', html: `<div class="topbar"><button class="zur" data-act="zurueck">‹ Zurück</button></div>
+    <h2 class="rkopf">${esc(r.titel)}</h2>
+    <div class="portion"><button data-act="rezept-einkauf-port" data-id="${r.id}" data-um="-1" aria-label="Weniger"${wahl <= schritt ? ' disabled' : ''}>−</button>
+      <output aria-live="polite"><b>${zahlText(wahl, '')}</b> ${esc(wort)}</output><button data-act="rezept-einkauf-port" data-id="${r.id}" data-um="1" aria-label="Mehr">+</button></div>
+    ${z.length ? `<h3 class="abschnitt">Diese Zutaten kommen auf die Liste</h3><ul class="liste">${z.map(x => `<li><div class="wzutat"><span><b>${esc(x.text)}</b></span></div></li>`).join('')}</ul>
+    <label class="label" for="rk-liste">Auf welche Liste?</label><select id="rk-liste">${listen.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}<option value="">Neue Liste „Einkauf“</option></select>
+    <button class="primary" data-act="rezept-einkauf-setzen" data-id="${r.id}">Auf die Liste setzen</button>` : '<p class="hinweis">In diesem Rezept stehen noch keine Zutaten.</p>'}` };
+}
+
 document.addEventListener('click', e => {
+  const k = e.target.closest('[data-act^="rezept-einkauf"]');
+  if (k) {
+    const id = k.dataset.id;
+    if (k.dataset.act === 'rezept-einkauf') { gehe({ name: 'rezept-einkauf', rid: id }); return; }
+    const r = rezept(id); if (!r) return;
+    if (k.dataset.act === 'rezept-einkauf-port') {
+      const basis = portionenZahl(r.portionen), schritt = basis ? 1 : 0.5, alt = portionWahl(id, basis), um = Number(k.dataset.um);
+      portion[id] = Math.min(99, Math.max(schritt, um > 0 ? Math.floor(alt / schritt + 1e-9) * schritt + schritt : Math.ceil(alt / schritt - 1e-9) * schritt - schritt));
+      render(); return;
+    }
+    if (k.dataset.act === 'rezept-einkauf-setzen') {
+      const basis = portionenZahl(r.portionen), wahl = portionWahl(id, basis);
+      const z = zutatenSumme(String(r.zutaten || '').split('\n').map(zeile => ({ zeile, faktor: wahl / (basis || 1), fuer: r.titel })));
+      let l = ekListe(document.getElementById('rk-liste').value);
+      if (!l) { l = { id: uid(), name: 'Einkauf', typ: 'einkauf', punkte: [] }; S.einkauf.unshift(l); }
+      l.punkte.push(...z.map(x => ({ id: uid(), text: x.text, name: x.name, fuer: r.titel, woche: null, an: false })));
+      speichern();
+      tab = 'einkauf'; view = null; stapel = []; richtung = 'tab'; window.scrollTo(0, 0); render();
+      toast('✓ ' + multi(z.length, 'Zutat', 'Zutaten') + ' auf „' + l.name + '“');
+      return;
+    }
+  }
   const t = e.target.closest('[data-act^="plan-"]'); if (!t) return;
   const { tag, id } = t.dataset;
   switch (t.dataset.act) {

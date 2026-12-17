@@ -132,6 +132,7 @@ function ansicht(v) {
   if (v.name === 'idee') return ideeAnsicht(v);
   if (v.name === 'plan-neu') return planNeuAnsicht(v);
   if (v.name === 'plan-einkauf') return planEinkaufAnsicht(v);
+  if (v.name === 'rezept-einkauf') return rezeptEinkaufAnsicht(v);
   return editAnsicht(v);
 }
 
@@ -276,7 +277,8 @@ function rezeptAnsicht(id) {
     ${meta ? `<p class="meta">${meta}</p>` : ''}
     ${zutatenKarte(r.id, r.zutaten, r.portionen, hand)}
     <section class="card"><h3>Zubereitung</h3>${schritteHtml(r.schritte, hand)}</section>
-    <button class="ghost voll" data-act="plan-aus-rezept" data-id="${r.id}">In den Wochenplan</button>
+    <div class="knopfreihe"><button class="ghost voll" data-act="plan-aus-rezept" data-id="${r.id}">In den Wochenplan</button>
+      <button class="ghost voll" data-act="rezept-einkauf" data-id="${r.id}">Zutaten auf die Einkaufsliste</button></div>
     <section class="card"><h3>Fotos vom Gericht</h3>${fotos ? `<div class="fotos">${fotos}</div>` : ''}
       <button class="ghost" data-act="foto-hinzu" data-id="${r.id}">+ Foto hinzufügen</button></section>
     <section class="card"><h3>Notizen</h3>${notizen}

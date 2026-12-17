@@ -88,7 +88,7 @@ function ekListenHtml() {
       </li>`;
     }).join('');
     const hatAbgehakt = l.punkte.some(p => p.an);
-    return `<section class="card ekliste">
+    return `<section class="card ekliste zettel">
       <div class="topbar"><div><h3>${esc(l.name)}</h3><p class="hinweis">${kopf}</p></div>
         <div class="knopfreihe">
           ${urlaub ? `<button class="ghost klein" data-act="ek-urlaub" data-lid="${l.id}">Personen &amp; Tage</button>` : ''}

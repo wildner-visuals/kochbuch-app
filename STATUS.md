@@ -1,6 +1,6 @@
 # Status: Kochbuch-App
 
-Stand: 16.12.2026 (Ideen mit vollständigen Rezepten; Kind mit Geburtsdatum; Namensliste repariert; SW v12)
+Stand: 17.12.2026 (Rezept auf die Einkaufsliste mit Portionen; Einkaufsliste als Zettel; SW v15)
 
 ## Änderung 16.12.2026 (SW v12)
 - Reiter Ideen: Jede der 700 Ideen (7 Geräte × 100) hat jetzt ein vollständiges Rezept mit Zutaten, Zubereitung, Zeit und Portionen. Ein Tipp zeigt das Rezept, „Als eigenes Rezept übernehmen“ legt es mit allen Angaben als Rezept an. Dateien `ideen-rezepte-airfryer.js`, `-pfanne.js`, `-topf.js`, `-backofen.js`, `-milch.js`, `-duerr.js`, `-mixer.js`. Schlüssel = exakter Titel aus `ideen.js`. Geprüft: je 100 Titel, keine fehlend, keine überzählig.
@@ -79,6 +79,13 @@ Stand: 16.12.2026 (Ideen mit vollständigen Rezepten; Kind mit Geburtsdatum; Nam
 - Offen: Bei gleichzeitiger Bearbeitung gewinnt der letzte Stand.
 
 - Version 9 (14.12.2026): Gruppenliste unter Mehr neu formatiert (Name, Code, Aktionen nebeneinander statt gestapelt).
+
+## Änderung 17.12.2026 (SW v15)
+- Rezept: neuer Knopf „Zutaten auf die Einkaufsliste“. Dort die Portionszahl ±-stellen, die Zutaten werden mit dieser Zahl umgerechnet und auf eine gewählte Liste gesetzt (oder „Einkauf“ neu angelegt). Am Rezept selbst ändert sich nichts.
+- Warum: Julius wollte bei einem Gericht direkt die Zutaten auf die Liste, ohne Umweg über den Wochenplan.
+- Einkaufsliste als handgeschriebener Zettel: kariertes Papier, Handschrift-Schrift, gestrichelte Kästchen, leicht schräg, Klebeband oben. Abgehakte Zeilen durchgestrichen.
+- Offen: Nur über Code geprüft (Rechnung „200 g Mehl × 2“ → „400 g“ getestet). Nicht auf dem Handy gesehen. Handschrift-Schrift gibt es nur, wenn das Gerät sie hat (Bradley Hand auf iPhone/Mac; sonst Segoe Print/Comic Sans, sonst Standardschrift).
+- Doppelte Zutaten auf der Liste werden nicht zusammengezählt, sondern als eigene Zeilen angefügt.
 
 ## Änderung 17.12.2026 (SW v13)
 - `mengen.js`: liest Zutatenzeilen, rechnet Portionen um, zählt gleiche Zutaten zusammen. Geprüft an allen 4521 Zutatenzeilen der 700 Ideen ohne Ausreißer. Warum ohne Änderung am Rezept: Die gewählte Portionszahl gilt nur für die Ansicht, das Original bleibt.
