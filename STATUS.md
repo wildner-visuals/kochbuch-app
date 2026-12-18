@@ -270,3 +270,10 @@ Stand: 17.12.2026 (Rezeptsammlung mit 3021 Gerichten; Suche mit Wortteilen; Urla
 
 ## Optik-Runde 2, 17. Dezember 2026
 - Kräutergrün statt Orange in App, Kopfbild, Symbol und Dunkelmodus. Warum: Gelb-Orange gefällt nicht.
+
+## Umzug auf den gemeinsamen Gruppenschutz, 19.12.2026 (SW v71)
+- `cloud.js` (eigene kb_*-Gruppen) entfernt, dafür `gruppe.js` wie in den anderen Apps (data-app=kochbuch, Schlüssel kochbuch-v1). Grund: ein Weg für alle Apps, leichtere Pflege; das Cockpit liest nur die allgemeine Gruppe. Julius hat den möglichen Datenverlust in der Testphase freigegeben.
+- Gruppen anlegen, wechseln und beitreten läuft über den Knopf „🔑 Code“. Die Gruppen-Karte unter Mehr zeigt nur noch die aktive Gruppe. „Urlaubsgruppe anlegen“ verweist auf den Knopf (Urlaubslisten bleiben in der aktiven Gruppe).
+- Alte Gruppen in `kb_*` werden nicht übernommen. Der Stand auf dem Gerät kommt in die erste neue Gruppe.
+- Das Cockpit bekommt „Wochenplan heute“.
+- Offen: Der Autorname (`kochbuch.name`) wird nicht mehr abgefragt, neue Einträge zeigen „Unbekannt“. Nur Syntax-Check, nicht im Browser geprüft.
