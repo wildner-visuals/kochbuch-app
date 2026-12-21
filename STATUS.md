@@ -277,3 +277,6 @@ Stand: 17.12.2026 (Rezeptsammlung mit 3021 Gerichten; Suche mit Wortteilen; Urla
 - Alte Gruppen in `kb_*` werden nicht übernommen. Der Stand auf dem Gerät kommt in die erste neue Gruppe.
 - Das Cockpit bekommt „Wochenplan heute“.
 - Offen: Der Autorname (`kochbuch.name`) wird nicht mehr abgefragt, neue Einträge zeigen „Unbekannt“. Nur Syntax-Check, nicht im Browser geprüft.
+
+## 21.12.2026 Feinschliff-Durchgang
+- Knöpfe reagieren beim Antippen, sauberere Überschriften, sichtbarer Tastaturfokus; wo vorhanden: Support/Account scrollen mit statt zu verdecken, Anmelde-Tor in App-Farbe mit Symbol. Warum: Julius wollte alle Apps schöner und feiner. Geprüft: Mac (headless, erfundene Daten), nicht am iPhone.
