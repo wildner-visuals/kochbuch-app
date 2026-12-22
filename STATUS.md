@@ -280,3 +280,8 @@ Stand: 17.12.2026 (Rezeptsammlung mit 3021 Gerichten; Suche mit Wortteilen; Urla
 
 ## 21.12.2026 Feinschliff-Durchgang
 - Knöpfe reagieren beim Antippen, sauberere Überschriften, sichtbarer Tastaturfokus; wo vorhanden: Support/Account scrollen mit statt zu verdecken, Anmelde-Tor in App-Farbe mit Symbol. Warum: Julius wollte alle Apps schöner und feiner. Geprüft: Mac (headless, erfundene Daten), nicht am iPhone.
+
+## 22.12.2026, Prüfung und Feinheiten (SW v74)
+- Behoben: „+ Urlaubsliste“ zeigte seit dem Umzug nur einen Hinweis und legte nichts an; „Code“-Knopf lag über „Bearbeiten“; Name bei Notizen stand immer auf „Unbekannt“; „1,5 Std“ zählte als 65 Minuten; ein Backup ohne Foto-/Notizlisten hätte die Seite geleert.
+- Neu: Schritte antippen (durchgestrichen), „Bildschirm anlassen“ beim Kochen, Zufallsrezept beachtet Suche und 30-Minuten-Filter, Name unter Mehr eintragbar.
+- Warum: tiefe Prüfung, Wunsch Julius. Offen: Bildschirm anlassen nur auf echtem Gerät prüfbar; iPhone nicht getestet.
