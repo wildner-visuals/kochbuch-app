@@ -1,3 +1,7 @@
+## 24.12.2026 nachts: Fehlerbehebung (v81)
+- Getippter Text bleibt beim Neuzeichnen stehen, Zutaten für dasselbe Rezept in der nächsten Woche fehlen nicht mehr, Meldung bei vollem Speicher. Warum: Eingaben und Zutaten gingen still verloren.
+- Geprüft am Mac mit erfundenen Daten. Nicht geprüft: iPhone, angemeldet mit echten Daten.
+
 ## 22.12.2026 abends: Lebender Hintergrund
 - Neu: `szene.js` (gemeinsamer Baustein aus `_gemeinsam`), Motiv: Dampf und Kräuterblätter. Warum: Julius wollte alle Apps und Websites schöner, mit Animation im Hintergrund; jede soll ein eigenes, passendes Motiv haben.
 - 30 Bilder pro Sekunde, Pause beim Scrollen und im Hintergrund, Standbild bei „Bewegung reduzieren“. Warum: Akku und Lesbarkeit.
