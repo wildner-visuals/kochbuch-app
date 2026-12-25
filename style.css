@@ -88,6 +88,9 @@ textarea#neue-notiz { width: 100%; margin-top: 10px; padding: 12px; border: 1px 
 form label { display: block; margin: 12px 0 4px; font-size: 13px; color: var(--muted); }
 form input, form textarea { display: block; width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--text); margin-top: 4px; }
 form textarea { resize: vertical; }
+/* Zutaten-Abfrage beim Einplanen: gleiche Felder wie im Rezeptformular */
+label:has(> #pz-port), label:has(> #pz-zeit), label:has(> #pz-zut) { display: block; min-width: 0; margin: 12px 0 4px; font-size: 13px; color: var(--muted); }
+#pz-port, #pz-zeit, #pz-zut { display: block; width: 100%; margin-top: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--text); font-size: 16px; }
 .zeile { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
 /* Hinweis-Leiste */
