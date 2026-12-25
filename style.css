@@ -293,6 +293,9 @@ span.chip { display: inline-flex; align-items: center; min-height: 34px; padding
 .ekliste.zettel .liste li + li, .ekliste.zettel .ekp + .ekp { border-top: 0; }
 .ekliste.zettel .ekp { min-height: 56px; }
 .ekliste.zettel .ekp .x { color: #7a5c3e; }
+/* Der Zettel bleibt auch im dunklen Modus hell: „Menge“ und „gesamt“ brauchen dunkle Schrift */
+.ekliste.zettel .liste .ekp .klein { color: #3f6b34; }
+.ekliste.zettel .pmenge { color: #6b7a5b; }
 .ekliste.zettel .ekcheck { padding: 10px 6px 10px 4px; }
 .ekliste.zettel .ekgruppe { list-style: none; font-family: "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive; font-size: 17px; font-weight: 700; color: #3f6b34; padding: 14px 4px 2px; }
 .ekliste.zettel .ekgruppe:first-child { padding-top: 6px; }
