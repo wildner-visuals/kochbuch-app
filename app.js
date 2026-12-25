@@ -417,7 +417,7 @@ function formSenden(f) {
 /* ---------- Einfügen (Screenshots) ---------- */
 function importListe() {
   const karten = S.importe.map(im => `<div class="card import">
-    <div class="thumbs">${im.bilder.map(b => `<img src="${b}" alt="Screenshot">`).join('')}</div>
+    <div class="thumbs">${im.bilder.map(b => `<img src="${esc(b)}" alt="Screenshot">`).join('')}</div>
     <p class="hinweis">${multi(im.bilder.length, 'Bild', 'Bilder')} · ${datum(im.at)}</p>
     <div class="knopfreihe">
       <button class="primary" data-act="import-uebertragen" data-id="${im.id}">Übertragen</button>
