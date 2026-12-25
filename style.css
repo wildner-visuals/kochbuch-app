@@ -312,4 +312,5 @@ button:active:not(:disabled) { scale: .97; }
 .top.leise ~ #view > .topbar{padding-right:92px}
 .schritte li[data-schritt]{cursor:pointer;min-height:30px}
 .schritte li.fertig{opacity:.45;text-decoration:line-through}
-#mein-name{width:100%;box-sizing:border-box}
+#mein-name, #heute-geb-in{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:12px;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);font-size:16px}
+.kindform label{font-size:13px;color:var(--muted)}
