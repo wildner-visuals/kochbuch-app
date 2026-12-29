@@ -1,3 +1,8 @@
+## 29.12.2026: Anmelden und Netzausfall ohne Datenverlust
+- Erstes Anmelden mit Code fragt nach, wenn auf dem Gerät schon eigene Daten liegen; dann wird zusammengeführt. Warum: sie wurden still ersetzt.
+- Bricht beim ersten Erstellen das Netz weg, bleiben die Daten als ungesendet gemerkt. Warum: Abmelden konnte sie löschen.
+- Geprüft in headless Chrome mit nachgebauter Datenbank und erfundenen Daten. Nicht geprüft: iPhone.
+
 ## 29.12.2026: Design-Runde (v83)
 - Einkaufszettel mit Balken „x von n im Korb“ und Abschluss „Alles im Korb“; Abgehaktes fliegt zum Reiter „Heute“ (dort liegt der Vorrat). Warum: Der Weg in den Vorrat stand nur im Kleingedruckten.
 - Zubereitung mit „x von n Schritten“ und „Guten Appetit“, Häkchen im Speichern-Knopf (`feinschliff.js`). Gespeichert wird sofort, eine Sperre verhindert doppelte Rezepte.
