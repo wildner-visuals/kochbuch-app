@@ -1,3 +1,9 @@
+## 29.12.2026: Design-Runde (v83)
+- Einkaufszettel mit Balken „x von n im Korb“ und Abschluss „Alles im Korb“; Abgehaktes fliegt zum Reiter „Heute“ (dort liegt der Vorrat). Warum: Der Weg in den Vorrat stand nur im Kleingedruckten.
+- Zubereitung mit „x von n Schritten“ und „Guten Appetit“, Häkchen im Speichern-Knopf (`feinschliff.js`). Gespeichert wird sofort, eine Sperre verhindert doppelte Rezepte.
+- Knöpfe auf dem Zettel bleiben auch im Dunkeln in Papierfarben, abgehakter Text ist besser lesbar.
+- Geprüft am Mac in Handybreite mit erfundenen Rezepten. Nicht geprüft: iPhone, angemeldet mit echten Daten.
+
 ## 24.12.2026 nachts: Fehlerbehebung (v81)
 - Getippter Text bleibt beim Neuzeichnen stehen, Zutaten für dasselbe Rezept in der nächsten Woche fehlen nicht mehr, Meldung bei vollem Speicher. Warum: Eingaben und Zutaten gingen still verloren.
 - Geprüft am Mac mit erfundenen Daten. Nicht geprüft: iPhone, angemeldet mit echten Daten.
