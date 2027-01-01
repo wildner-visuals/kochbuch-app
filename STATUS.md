@@ -3,6 +3,9 @@
 - Bricht beim ersten Erstellen das Netz weg, bleiben die Daten als ungesendet gemerkt. Warum: Abmelden konnte sie löschen.
 - Geprüft in headless Chrome mit nachgebauter Datenbank und erfundenen Daten. Nicht geprüft: iPhone.
 
+## 01.01.2027: Hintergrund flüssiger
+- `szene.js`: keine Pause mehr beim Scrollen, Lichtverläufe vorgezeichnet. Warum: Julius fand, die Animation stockt. Nicht am iPhone geprüft.
+
 ## 29.12.2026: Design-Runde (v83)
 - Einkaufszettel mit Balken „x von n im Korb“ und Abschluss „Alles im Korb“; Abgehaktes fliegt zum Reiter „Heute“ (dort liegt der Vorrat). Warum: Der Weg in den Vorrat stand nur im Kleingedruckten.
 - Zubereitung mit „x von n Schritten“ und „Guten Appetit“, Häkchen im Speichern-Knopf (`feinschliff.js`). Gespeichert wird sofort, eine Sperre verhindert doppelte Rezepte.
